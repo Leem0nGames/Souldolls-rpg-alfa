@@ -1,6 +1,6 @@
 # Map Engine — Progress & Harness State
 
-Last updated: M1-M7b implemented, benchmarked, and verified.
+Last updated: M7d overworld integration delivered — Engine now streams the new MapEngine.
 
 ## Status checklist
 
@@ -14,10 +14,11 @@ Last updated: M1-M7b implemented, benchmarked, and verified.
 - [x] M7 integration into Engine (demo runs, build ok)
 - [x] M7c visual polish: Minecraft grass texture on chunks, procedural-only world (no fixed houses), sprite inset disabled for testing
 - [x] M7b benchmark + final docs polish
+- [x] M7d overworld integration: Engine now streams MapEngine chunks, samples biomes via BiomeField, uses FloatingOrigin; legacy Terrain retained for authored dungeon surfaces.
 
 ## Current milestone
 
-All M1–M7b milestones complete.
+All M1–M7b milestones complete. **M7d (overworld integration) complete** — the live Engine now runs the overworld on the new MapEngine.
 
 ## Conventions
 
@@ -25,6 +26,14 @@ All M1–M7b milestones complete.
 - No `Math.random()` in generation.
 - Pure functions importable by tests.
 - Run `npm run lint`, `npm run test`, `npm run test:map`, and `npm run bench:map`.
+
+## Integration state
+
+- `Engine` consumes the overworld through `MapEngine` (`getHeightAt`, `update(playerX, playerZ) -> biomeId/biomeName`, `floatingOrigin.worldRoot`, `chunks`).
+- Entities (Player/NPC/Enemy/Camera/Magic/DungeonBoss) ground via the unified `TerrainSampler` interface (now satisfied by both legacy `Terrain` and `MapEngine`/`Heightfield`).
+- Volumetric env props are reparented under `FloatingOrigin.worldRoot`; overworld portal follows the same root.
+- Biome visuals (fog/background/ground) are driven by the new `BiomeField` (via `BIOME_DEFINITIONS`); change detection uses the sampled `biomeId`.
+- Legacy `Terrain` is retained only for authored dungeon surfaces; chunk terrain renders via `Chunk` meshes with baked vertex colors.
 
 ## Test commands
 

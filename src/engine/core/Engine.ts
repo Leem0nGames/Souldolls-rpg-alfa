@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { Terrain, TerrainSampler } from '../world/Terrain';
+import { MapEngine } from '../../map/MapEngine';
 import { Environment } from '../world/Environment';
+import { BiomeType } from '../world/types';
 import { Player } from '../entities/Player';
 import { ThirdPersonCamera } from '../camera/ThirdPersonCamera';
 import { InputManager } from '../input/InputManager';
@@ -73,6 +75,9 @@ export class Engine {
   public tpCamera: ThirdPersonCamera;
   public input: InputManager;
   public regionManager: RegionManager;
+  public mapEngine: MapEngine;
+  private currentBiomeId: string = 'grassland';
+  private lastAppliedBiomeId: string = '';
   public magicSystem: MagicSystem;
   public questSystem: QuestSystem;
 
@@ -150,10 +155,15 @@ export class Engine {
     void spriteLoader.preloadAssets(Object.keys(ASSET_CATALOG));
 
     this.regionManager = new RegionManager(133742, 70);
-    this.terrain = new Terrain(140, 70);
-    this.scene.add(this.terrain.mesh);
+    this.terrain = new Terrain(140, 70); // Legacy terrain retained for authored dungeon surfaces
 
-    this.environment = new Environment(this.scene, this.terrain);
+    this.mapEngine = new MapEngine({ scene: this.scene, masterSeed: 133742, worldSize: 8192 });
+    this.currentBiomeId = this.mapEngine.biomeField.getBiomeAt(0, 0).primary;
+    this.lastAppliedBiomeId = this.currentBiomeId;
+
+    this.environment = new Environment(this.scene, this.mapEngine);
+    // Reparent volumetric env props under the floating-origin root so they follow world rebases
+    this.environment.group.parent = this.mapEngine.floatingOrigin.worldRoot;
 
     // 5.2 Atmospheric particles (fireflies, campfire embers, soul wisps)
     this.particles = new EnvironmentParticles(this.scene);
@@ -175,13 +185,13 @@ export class Engine {
       roughness: 0.3,
     });
     this.overworldPortalMesh = new THREE.Mesh(portalGeo, portalMat);
-    const portalY = this.terrain.calculateHeight(6, 6) + 0.08;
+    const portalY = this.mapEngine.getHeightAt(6, 6) + 0.08;
     this.overworldPortalMesh.position.set(6, portalY, 6);
-    this.scene.add(this.overworldPortalMesh);
+    this.mapEngine.floatingOrigin.worldRoot.add(this.overworldPortalMesh);
 
     this.overworldPortalLight = new THREE.PointLight(0x9b6bff, 1.8, 8);
     this.overworldPortalLight.position.set(6, portalY + 0.8, 6);
-    this.scene.add(this.overworldPortalLight);
+    this.mapEngine.floatingOrigin.worldRoot.add(this.overworldPortalLight);
     this.environment.obstacles.push({ x: 6, z: 6, radius: 1.0 });
 
     // 6. Magic System & Quest System
@@ -200,15 +210,15 @@ export class Engine {
     };
 
     // 7. Player construction
-    this.player = new Player(this.scene, 0, 0, this.terrain);
+    this.player = new Player(this.scene, 0, 0, this.mapEngine);
 
     // 8. 3D Articulated NPC (Rhogar) near the path
-    this.npc = new NPC(this.scene, 2.5, 2.5, this.terrain);
+    this.npc = new NPC(this.scene, 2.5, 2.5, this.mapEngine);
     this.environment.obstacles.push({ x: 2.5, z: 2.5, radius: 0.8 });
 
     // 9. 3D Articulated Enemies with SoulDolls elements
     this.enemies.push(
-      new Enemy(this.scene, 14, -8, this.terrain, {
+      new Enemy(this.scene, 14, -8, this.mapEngine, {
         name: 'Brotín de Musgo',
         element: 'raiz',
         rank: 'C',
@@ -216,7 +226,7 @@ export class Engine {
       })
     );
     this.enemies.push(
-      new Enemy(this.scene, -6, 16, this.terrain, {
+      new Enemy(this.scene, -6, 16, this.mapEngine, {
         name: 'Ascuita Errante',
         element: 'brasa',
         rank: 'B',
@@ -224,7 +234,7 @@ export class Engine {
       })
     );
     this.enemies.push(
-      new Enemy(this.scene, 10, 16, this.terrain, {
+      new Enemy(this.scene, 10, 16, this.mapEngine, {
         name: 'Piedrito de Tumba',
         element: 'piedra',
         rank: 'B',
@@ -474,7 +484,7 @@ export class Engine {
     if (!this.inDungeon && distToPortal <= 2.0) {
       this.inDungeon = true;
       this.dungeon.setVisible(true);
-      this.terrain.mesh.visible = false;
+      this.mapEngine.chunks.setVisible(false);
       this.environment.group.visible = false;
       this.npc.mesh.visible = false;
       this.player.position.set(this.dungeon.entrancePosition.x, 0, this.dungeon.entrancePosition.z);
@@ -492,10 +502,10 @@ export class Engine {
     if (this.inDungeon && distToExit <= 2.5) {
       this.inDungeon = false;
       this.dungeon.setVisible(false);
-      this.terrain.mesh.visible = true;
+      this.mapEngine.chunks.setVisible(true);
       this.environment.group.visible = true;
       this.npc.mesh.visible = true;
-      this.player.position.set(6, this.terrain.calculateHeight(6, 6), 8);
+      this.player.position.set(6, this.mapEngine.getHeightAt(6, 6), 8);
       const currentRegion = this.regionManager.getCurrentRegion();
       const biomeDef = BIOME_DEFINITIONS[currentRegion.biome];
       this.scene.fog = new THREE.FogExp2(biomeDef.fogColor, biomeDef.fogDensity);
@@ -565,7 +575,7 @@ export class Engine {
       }
 
       // 3. Update Player against active surface & obstacles
-      const activeTerrain: TerrainSampler = this.inDungeon ? this.dungeonTerrain : this.terrain;
+      const activeTerrain: TerrainSampler = this.inDungeon ? this.dungeonTerrain : this.mapEngine;
       const obstacles = this.inDungeon ? this.dungeon.obstacles : this.environment.obstacles;
       this.player.update(
         dt,
@@ -575,9 +585,13 @@ export class Engine {
         obstacles
       );
       if (!this.inDungeon) {
-        const halfBound = this.terrain.size * 0.48;
+        const halfBound = this.mapEngine.worldSize / 2 * 0.48;
         this.player.position.x = Math.max(-halfBound, Math.min(halfBound, this.player.position.x));
         this.player.position.z = Math.max(-halfBound, Math.min(halfBound, this.player.position.z));
+
+        // Stream deterministic chunks + sample biome via the new MapEngine (floating origin rebase included)
+        const biomeInfo = this.mapEngine.update(this.player.position.x, this.player.position.z);
+        this.currentBiomeId = biomeInfo.biomeId;
       }
 
       // 3.5 Update Dungeon if inside
@@ -613,7 +627,7 @@ export class Engine {
       let minEnemyDist = 999;
 
       this.enemies.forEach((enemy) => {
-        enemy.update(dt, this.player.position, this.terrain, this.tpCamera.yaw, this.environment.obstacles);
+        enemy.update(dt, this.player.position, activeTerrain, this.tpCamera.yaw, this.environment.obstacles);
         if (!enemy.isDead) {
           const dist = Math.hypot(this.player.position.x - enemy.position.x, this.player.position.z - enemy.position.z);
           if (dist < minEnemyDist) {
@@ -651,14 +665,16 @@ export class Engine {
       // 9. Stats update callback to React HUD
       if (this.onStatsUpdate) {
         const livingEnemies = this.enemies.filter((e) => !e.isDead).length;
-        const { changed } = this.regionManager.updatePlayerPosition(
+        this.regionManager.updatePlayerPosition(
           this.player.position.x,
           this.player.position.z
         );
         const currentRegion = this.regionManager.getCurrentRegion();
-        const biomeDef = BIOME_DEFINITIONS[currentRegion.biome];
+        const biomeId = this.currentBiomeId;
+        const biomeDef = BIOME_DEFINITIONS[biomeId as BiomeType];
 
-        if (changed) {
+        if (biomeId !== this.lastAppliedBiomeId) {
+          this.lastAppliedBiomeId = biomeId;
           this.scene.fog = new THREE.FogExp2(biomeDef.fogColor, biomeDef.fogDensity);
           this.scene.background = new THREE.Color(biomeDef.fogColor);
           this.terrain.setBiomeGroundColor(biomeDef.groundColor);
@@ -774,6 +790,7 @@ export class Engine {
     this.particles.dispose();
     this.dungeon.dispose();
     this.terrain.dispose();
+    this.mapEngine.chunks.dispose();
     this.lighting.dispose(this.scene);
     this.postFx?.dispose();
 
