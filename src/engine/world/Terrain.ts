@@ -5,6 +5,8 @@ import { PALETTE } from '../graphics/Palette';
 
 export interface TerrainSampler {
   getHeightAt(x: number, z: number): number;
+  /** World-extent hint used for procedural spawn bounds; optional for chunk-based samplers. */
+  size?: number;
 }
 
 /**

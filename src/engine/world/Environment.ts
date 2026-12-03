@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Terrain } from './Terrain';
+import { TerrainSampler } from './Terrain';
 import { TextureGenerator } from '../graphics/TextureGenerator';
 import { BillboardProp } from '../graphics/BillboardProp';
 import { InstancedBillboard } from '../graphics/InstancedBillboard';
@@ -30,7 +30,7 @@ export class Environment {
   public outpostLight?: THREE.PointLight;
   public pondWaterMat?: THREE.MeshStandardMaterial;
 
-  constructor(scene: THREE.Scene, terrain: Terrain) {
+  constructor(scene: THREE.Scene, terrain: TerrainSampler) {
     this.group = new THREE.Group();
     scene.add(this.group);
 
@@ -55,7 +55,7 @@ export class Environment {
    * Spawns user's custom tree art (Arbol03) and authentic forest trees (Size_04 and Size_03)
    * firmly grounded into terrain to eliminate any floating gap.
    */
-  private spawnUserTreesAndFlora(terrain: Terrain): void {
+  private spawnUserTreesAndFlora(terrain: TerrainSampler): void {
     const arbol03Tex = spriteLoader.getTexture('arbol_03');
     const userTree03Props: BillboardProp[] = [];
 
@@ -178,14 +178,15 @@ export class Environment {
    * - Ancient grand trees (Size_04.png: 80x128 px -> 4.5 x 7.2 units)
    * - Mossy tree stumps (Size_03.png: 16x32 px -> 1.1 x 1.5 units)
    */
-  private spawnTreesBillboard(terrain: Terrain, count: number) {
+  private spawnTreesBillboard(terrain: TerrainSampler, count: number) {
     const medTrees = ['tree_01', 'tree_02', 'tree_03', 'tree_04', 'tree_05', 'tree_06', 'tree_07', 'tree_08'] as const;
     const smallTrees = ['tree_small_01', 'tree_small_02', 'tree_small_03', 'tree_small_04'] as const;
     const largeTrees = ['tree_large_01', 'tree_large_02'] as const;
+    const bound = terrain.size ?? 140;
 
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * Math.PI * 2 + Math.sin(i * 3.4) * 0.5;
-      const dist = 12 + Math.abs(Math.sin(i * 7.1)) * (terrain.size * 0.38);
+      const dist = 12 + Math.abs(Math.sin(i * 7.1)) * (bound * 0.38);
       const x = Math.cos(angle) * dist;
       const z = Math.sin(angle) * dist;
 
@@ -193,7 +194,7 @@ export class Environment {
       if (Math.abs(x) < 7 && Math.abs(z) < 7) continue;
       if (x > -22 && x < -8 && z > -20 && z < -6) continue;
       if (x > 5 && x < 13 && z > -7 && z < 1) continue; // Glade pond clear zone
-      if (Math.abs(x) > terrain.size * 0.46 || Math.abs(z) > terrain.size * 0.46) continue;
+      if (Math.abs(x) > bound * 0.46 || Math.abs(z) > bound * 0.46) continue;
 
       const y = terrain.getHeightAt(x, z);
 
@@ -249,17 +250,18 @@ export class Environment {
    * Spawns authentic 2.5D pixel-art billboard rocks from Rocks.png.
    * Completely replaces deformed 3D dodecahedrons with genuine pixel-art rock sprites.
    */
-  private spawnRocksBillboard(terrain: Terrain, count: number) {
+  private spawnRocksBillboard(terrain: TerrainSampler, count: number) {
     const rockKeys = ['rock_large_01', 'rock_large_02', 'rock_small_01', 'rock_small_02'] as const;
+    const bound = terrain.size ?? 140;
 
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * Math.PI * 2 + Math.cos(i * 4.9);
-      const dist = 8 + Math.abs(Math.cos(i * 5.3)) * (terrain.size * 0.38);
+      const dist = 8 + Math.abs(Math.cos(i * 5.3)) * (bound * 0.38);
       const x = Math.cos(angle) * dist;
       const z = Math.sin(angle) * dist;
 
       if (Math.abs(x) < 5 && Math.abs(z) < 5) continue;
-      if (Math.abs(x) > terrain.size * 0.46 || Math.abs(z) > terrain.size * 0.46) continue;
+      if (Math.abs(x) > bound * 0.46 || Math.abs(z) > bound * 0.46) continue;
 
       const y = terrain.getHeightAt(x, z);
       const key = rockKeys[i % rockKeys.length];
@@ -288,7 +290,7 @@ export class Environment {
    * Spawns authentic 2.5D pixel-art billboard bushes from Vegetation.png.
    * Completely replaces multi-sphere 3D meshes with crisp, hand-crafted pixel art shrubbery.
    */
-  private spawnBushesBillboard(terrain: Terrain, count: number) {
+  private spawnBushesBillboard(terrain: TerrainSampler, count: number) {
     const bushKeys = ['bush_large_01', 'bush_large_02', 'bush_small_01'] as const;
 
     for (let i = 0; i < count; i++) {
@@ -330,7 +332,7 @@ export class Environment {
    * Every stepping stone conforms precisely to terrain surface normals, completely
    * eliminating diamond shearing, floating planes, and white boundary artifacts.
    */
-  private spawnCobblestonePaths(terrain: Terrain) {
+  private spawnCobblestonePaths(terrain: TerrainSampler) {
     const stoneMaterials = [0, 1, 2, 3].map((v) => {
       const tex = TextureGenerator.createSteppingStoneTexture(v);
       return new THREE.MeshStandardMaterial({
@@ -467,7 +469,7 @@ export class Environment {
    * Spawns a tranquil 2.5D glade pond with water ripples, floating water lilies,
    * pebble shoreline, and boundary collision.
    */
-  private spawnGladePond(terrain: Terrain) {
+  private spawnGladePond(terrain: TerrainSampler) {
     const pondX = 8.5;
     const pondZ = -3.5;
     const pondY = terrain.getHeightAt(pondX, pondZ);
@@ -542,7 +544,7 @@ export class Environment {
    * Spawns village details outside the outpost:
    * Wooden road signpost, barrels, bench, and warm amber porch lantern.
    */
-  private spawnVillageDetails(terrain: Terrain) {
+  private spawnVillageDetails(terrain: TerrainSampler) {
     const outpostX = -15;
     const outpostZ = -13;
 
@@ -616,7 +618,7 @@ export class Environment {
    * Spawns a full 3D medieval fantasy building:
    * Cobblestone walls, wooden framing, pitched shingle roof, chimney, and door.
    */
-  private spawnFantasyOutpost(terrain: Terrain) {
+  private spawnFantasyOutpost(terrain: TerrainSampler) {
     const outpostX = -15;
     const outpostZ = -13;
     const groundY = terrain.getHeightAt(outpostX, outpostZ);
@@ -737,7 +739,7 @@ export class Environment {
   /**
    * Spawns 3D fences, chests, and campfire with depth.
    */
-  private spawnFencesAndProps(terrain: Terrain) {
+  private spawnFencesAndProps(terrain: TerrainSampler) {
     const woodTex = packTextureLoader.getSubTexture('wood_props_crate', { repeatX: 2, repeatY: 2 });
     const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.8 });
 
@@ -859,7 +861,7 @@ export class Environment {
   /**
    * Spawns an ancient stone ruin landmark.
    */
-  private spawnRuins(terrain: Terrain) {
+  private spawnRuins(terrain: TerrainSampler) {
     const stoneTex = packTextureLoader.getSubTexture('rock_chiseled', { repeatX: 3, repeatY: 3 });
     const ruinMat = new THREE.MeshStandardMaterial({
       map: stoneTex,
@@ -903,7 +905,7 @@ export class Environment {
    * Spawns pixel-art billboard scenery: wildflowers, mushrooms, and ferns
    * firmly planted on the 3D terrain slopes.
    */
-  private spawnBillboardDecorations(terrain: Terrain) {
+  private spawnBillboardDecorations(terrain: TerrainSampler) {
     const redFlowerTex = spriteLoader.getTexture('wildflower_red');
     const yellowFlowerTex = spriteLoader.getTexture('wildflower_yellow');
     const cyanFlowerTex = spriteLoader.getTexture('wildflower_cyan');
@@ -1083,7 +1085,7 @@ export class Environment {
    * stone approach path, and a forested zone rich in flora (wildflowers, shrubs,
    * rocks, mushrooms, tall grass) using existing graphic-pack resources.
    */
-  private spawnRuralHub(terrain: Terrain): void {
+  private spawnRuralHub(terrain: TerrainSampler): void {
     // ---------- 1. VAST MANSION (VILLA) ----------
     const mansionX = 18;
     const mansionZ = -16;

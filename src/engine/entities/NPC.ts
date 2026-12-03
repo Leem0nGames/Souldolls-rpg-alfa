@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Terrain } from '../world/Terrain';
+import { TerrainSampler } from '../world/Terrain';
 import { BillboardCharacter } from '../graphics/BillboardCharacter';
 import { spriteLoader } from '../assets/SpriteLoader';
 import { ASSET_CATALOG } from '../assets/catalog';
@@ -31,7 +31,7 @@ export class NPC {
   private facingAngle = 0;
   private animTime = 0;
 
-  constructor(scene: THREE.Scene, x: number, z: number, terrain: Terrain) {
+  constructor(scene: THREE.Scene, x: number, z: number, terrain: TerrainSampler) {
     this.mesh = new THREE.Group();
     const groundY = terrain.getHeightAt(x, z);
     this.position = new THREE.Vector3(x, groundY, z);

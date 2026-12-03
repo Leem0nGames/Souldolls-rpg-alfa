@@ -16,6 +16,7 @@ export class ChunkManager {
   public config: ChunkConfig;
   public masterSeed: MasterSeed;
   private chunks = new Map<string, Chunk>();
+  private chunkCache = new Map<string, Chunk>();
   private pending = new Set<string>();
   private loadRadius: number;
   private unloadRadius: number;
@@ -78,6 +79,16 @@ export class ChunkManager {
         if (this.chunks.has(k) || this.pending.has(k)) continue;
         const dist = this.chunkDist(cx, cz, pcx, pcz);
         if (this.worker) {
+          // M8: reuse cached chunk mesh when re-entering a known region
+          if (this.chunkCache.has(k)) {
+            const cached = this.chunkCache.get(k)!;
+            this.scene.add(cached.mesh);
+            cached.mesh.visible = true;
+            this.chunks.set(k, cached);
+            this.chunkCache.delete(k);
+            cached.lastUsedFrame = this.frame;
+            continue;
+          }
           this.pending.add(k);
           this.worker.postMessage({ id: this.nextReq++, cx, cz, config: this.config, masterSeed: this.masterSeed });
         } else {
@@ -94,7 +105,9 @@ export class ChunkManager {
       const [cx, cz] = k.split(',').map(Number);
       const dist = this.chunkDist(cx, cz, pcx, pcz);
       if (dist > this.unloadRadius) {
-        chunk.dispose();
+        // M8: park chunk for later reuse instead of throwing geometry away
+        this.scene.remove(chunk.mesh);
+        this.chunkCache.set(k, chunk);
         this.chunks.delete(k);
         continue;
       }
@@ -122,8 +135,14 @@ export class ChunkManager {
     return this.chunks.size;
   }
 
+  public getCachedCount(): number {
+    return this.chunkCache.size;
+  }
+
   public dispose(): void {
     for (const chunk of this.chunks.values()) chunk.dispose();
     this.chunks.clear();
+    for (const chunk of this.chunkCache.values()) chunk.dispose();
+    this.chunkCache.clear();
   }
 }
