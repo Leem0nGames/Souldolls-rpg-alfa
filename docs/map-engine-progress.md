@@ -1,6 +1,6 @@
 # Map Engine — Progress & Harness State
 
-Last updated: M7d overworld integration delivered — Engine now streams the new MapEngine.
+Last updated: M8 chunk mesh cache delivered; M7d overworld integration complete.
 
 ## Status checklist
 
@@ -14,11 +14,15 @@ Last updated: M7d overworld integration delivered — Engine now streams the new
 - [x] M7 integration into Engine (demo runs, build ok)
 - [x] M7c visual polish: Minecraft grass texture on chunks, procedural-only world (no fixed houses), sprite inset disabled for testing
 - [x] M7b benchmark + final docs polish
-- [x] M7d overworld integration: Engine now streams MapEngine chunks, samples biomes via BiomeField, uses FloatingOrigin; legacy Terrain retained for authored dungeon surfaces.
+- [x] M7d overworld integration: Engine now streams MapEngine chunks, samples biomes via BiomeField, uses FloatingOrigin; legacy Terrain retained for authored dungeon surfaces. 
 
 ## Current milestone
 
 All M1–M7b milestones complete. **M7d (overworld integration) complete** — the live Engine now runs the overworld on the new MapEngine.
+
+## Milestones log
+
+- **M8 (delivered)**: Chunk mesh cache in `ChunkManager` — unloaded chunks are parked and re-attached from cache on re-entry instead of regenerating. Covered by new M8 tests in `test_map_chunks.ts`.
 
 ## Conventions
 
