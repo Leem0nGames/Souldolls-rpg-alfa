@@ -1,116 +1,110 @@
 /**
- * SOULDOLLS 64-Color Palette
- * 
- * Brand Identity & World Building palette organized by categories.
- * Follows the 80/10/10 rule:
- * - 80% Environment & Neutrals
- * - 10% Characters & Entities
- * - 10% UI & Special FX
+ * SOULDOLLS · Crónicas de Vellumbra — Paleta Oficial de 64 Casillas
+ *
+ * 10 familias cromáticas con regla estricta: nunca negro puro (#000000) ni blanco puro (#ffffff) en UI.
+ * Proporción en pantalla: 60% Noche/Violeta · 20% Ámbar/Madera · 12% Hueso · 8% Hilo/Bruma.
  */
 
 export const PALETTE = {
-  // 1. Core Brand Colors (9)
+  // 1. Core Brand Colors
   BRAND: {
-    CRYPT_INK: '#14101C',      // UI Background, absolute shadows, outlines
-    SMOKED_WOOD: '#2A1F2D',    // Burnt wood, dark leather, menu backgrounds
-    OLD_BRONZE: '#8A6A3B',     // Base metals, armor, architecture
-    RESONANT_GOLD: '#E8B84A',  // Metal shines, coins, holy magic, UI highlights
-    PORCELAIN: '#F2E6C9',       // Light skin, white clothes, UI text
-    KI_CYAN: '#5FE3D2',         // Energy magic, water, crystals, portals
-    SOUL_VIOLET: '#9B6BFF',     // Arcane magic, poison, wizard robes
-    RIFT_CRIMSON: '#C2234B',    // Blood, damage, dark magic
-    PORCELAIN_PINK: '#FF8FB8',  // Healing, illusion magic, noble clothes
+    CRYPT_INK: '#14111c',       // Noche (fondo de panel y lectura)
+    SMOKED_WOOD: '#2a1f2d',     // Humo de noche
+    OLD_BRONZE: '#8a6a3b',      // Bronce
+    RESONANT_GOLD: '#e8b84a',   // Ámbar vela (corazón cálido)
+    PORCELAIN: '#f1e6c8',       // Hueso (texto principal y porcelana)
+    KI_CYAN: '#5fe4d3',         // Bruma turquesa
+    SOUL_VIOLET: '#9b6bff',     // Violeta alma
+    RIFT_CRIMSON: '#c2234b',    // Carmesí hilo rojo
+    PORCELAIN_PINK: '#ff8eb9',  // Rosa hilo
   },
 
-  // 2. Neutrals & Grayscale (6)
+  // 2. Noche y Neutros
   NEUTRAL: {
-    VOID_BLACK: '#000000',      // Outlines, UI shadows
-    ABYSS_INK: '#0B080E',       // Deep shadows, pits
-    ASH_PURPLE: '#3D3242',      // Soft shadows, stone
-    COLD_STONE: '#6B5C70',      // Base stone, dungeon walls, worn metal
-    BONE_GRAY: '#A89BA8',       // Bones, fog, neutral highlights
-    WARM_WHITE: '#FFF9F0',      // Sunlight, fire highlights
+    VOID_BLACK: '#0b090e',      // Noche profunda (sombras duras, nunca #000000)
+    ABYSS_INK: '#0b090e',       // Noche profunda
+    ASH_PURPLE: '#3d3242',      // Ceniza
+    COLD_STONE: '#6b5c6f',      // Piedra
+    BONE_GRAY: '#a79ba7',       // Niebla (texto secundario)
+    WARM_WHITE: '#fff9ef',      // Porcelana clara (nunca #ffffff)
   },
 
-  // 3. Woods, Leathers & Bronzes (7)
+  // 3. Madera, Cuero y Ámbar Vela
   WOOD: {
-    DARK_OAK: '#3B2B1A',        // Shadowed wood, beams, chests
-    BURNT_UMBER: '#5C4227',     // Intermediate wood, leather
-    TARNISHED_GOLD: '#A67F46',  // Dirty gold, ruins
-    BRIGHT_BRASS: '#F4D073',    // Metal highlights, jewelry
-    PALE_GOLD: '#FCEDB8',       // Maximum metal shine
-    RUST: '#6E3A1B',            // Rust, dry blood, old weapons
-    LEATHER_BROWN: '#7A4F2E',   // Character clothes, belts
+    DARK_OAK: '#3b2b1b',        // Roble
+    BURNT_UMBER: '#5c4227',     // Sombra de madera / filete interior
+    TARNISHED_GOLD: '#a67f46',  // Latón / marco exterior
+    BRIGHT_BRASS: '#f4d072',    // Vela
+    PALE_GOLD: '#fcecb8',       // Luz de vela / luciérnagas
+    RUST: '#6f3a1b',            // Óxido
+    LEATHER_BROWN: '#7a4f2d',   // Cuero
   },
 
-  // 4. Reds & Pinks (8)
+  // 4. Hilo Rojo (Rojos y Rosas)
   VITALITY: {
-    DRIED_BLOOD: '#4A0B18',
-    BLOOD_MOON: '#6E0C25',
+    DRIED_BLOOD: '#490b18',
+    BLOOD_MOON: '#6e0c25',
     ROSEWOOD: '#911934',
-    RUBY_GLOW: '#E23E66',
-    CORAL_RED: '#F06060',
-    PEACH_BLUSH: '#FFB3CE',
-    PALE_ROSE: '#FFD6E4',
-    CHERRY_BLOSSOM: '#FFEBF2',
+    RUBY_GLOW: '#e33e66',
+    CORAL_RED: '#f06060',
+    PEACH_BLUSH: '#ffb3cf',
+    PALE_ROSE: '#ffd6e4',
+    CHERRY_BLOSSOM: '#ffecf2',
   },
 
-  // 5. Violets & Magia Arcana (8)
+  // 5. Violeta Alma
   ARCANE: {
-    NIGHTSHADE: '#24123B',
-    DEEP_AMETHYST: '#3C1C6E',
-    ROYAL_PURPLE: '#5E329E',
-    ARCANE_LILAC: '#7F4AD6',
-    ETHEREAL_ORCHID: '#B691FF',
-    GHOST_VIOLET: '#D1BEFF',
-    LAVENDER_MIST: '#F4EFFF',
-    HEX_PURPLE: '#6C3B8A',
+    NIGHTSHADE: '#24123a',
+    DEEP_AMETHYST: '#3c1c6f',
+    ROYAL_PURPLE: '#5d329e',
+    ARCANE_LILAC: '#7f4ad6',
+    ETHEREAL_ORCHID: '#b791ff',
+    GHOST_VIOLET: '#d1befe',
+    LAVENDER_MIST: '#f3effe',
+    HEX_PURPLE: '#6c3b8a',
   },
 
-  // 6. Cianes, Teales y Naturaleza (8)
+  // 6. Bruma Turquesa
   AETHER: {
-    DARK_SLATE: '#1B2A2A',
-    DEEP_ABYSS: '#123F3C',
-    OCEANIC_TEAL: '#1F6B65',
-    VIBRANT_AQUA: '#32A89D',
-    NEON_MINT: '#85EADD',
-    ICE_CYAN: '#B8F4EE',
-    FROSTED_GLASS: '#D9FBF7',
-    EMERALD: '#2D8C55',
+    DARK_SLATE: '#1b2b2b',
+    DEEP_ABYSS: '#123f3c',
+    OCEANIC_TEAL: '#1f6c66',
+    VIBRANT_AQUA: '#32a89c',
+    NEON_MINT: '#85e9dd',
+    ICE_CYAN: '#b7f4ed',
+    FROSTED_GLASS: '#d8fbf7',
+    EMERALD: '#2d8b56',
   },
 
-  // 7. Entornos, Tilesets y Propios del Mundo (10)
+  // 7. Musgo, Piedra y Entorno
   NATURE: {
-    PITCH_BLACK_GREEN: '#10160D',
-    FOREST_GREEN: '#2A3D24',
-    OLIVE_DRAB: '#4C5C36',
-    MOSS_GREEN: '#7A8B3F',
-    DIRT_BROWN: '#453322',
-    STONE_SHADOW: '#2F3640',
-    STONE_MID: '#4B5563',
-    STONE_HIGHLIGHT: '#6B778C',
-    SAND_DESERT: '#C2A77C',
-    WOOD_HIGHLIGHT: '#9E7D5A',
+    PITCH_BLACK_GREEN: '#10150e',
+    FOREST_GREEN: '#2a3c24',
+    OLIVE_DRAB: '#4c5c37',
+    MOSS_GREEN: '#7a8a3f',
+    DIRT_BROWN: '#443321',
+    STONE_SHADOW: '#2f3640',
+    STONE_MID: '#4c5564',
+    STONE_HIGHLIGHT: '#6b778d',
+    SAND_DESERT: '#c2a77c',
+    WOOD_HIGHLIGHT: '#9e7d5a',
   },
 
-  // 8. Acentos de UI y Efectos Especiales (8)
+  // 8. Señales (solo interfaz y depuración)
   UI: {
-    DANGER: '#FF0000',
-    WARNING: '#FFAA00',
-    SUCCESS: '#00E639',
-    MANA_INFO: '#0077FF',
-    POISON: '#8F00FF',
-    GOLD: '#FFD700',
-    PURE_WHITE: '#FFFFFF',
-  }
+    DANGER: '#fe0000',
+    WARNING: '#ffaa01',
+    SUCCESS: '#00e739',
+    MANA_INFO: '#0077ff',
+    POISON: '#9000ff',
+    GOLD: '#fed700',
+    PURE_WHITE: '#fff9ef',
+  },
 } as const;
 
 export type PaletteCategory = keyof typeof PALETTE;
 
-/**
- * Utility to get a color from the palette by category and name.
- */
 export function getPaletteColor(category: PaletteCategory, color: string): string {
-  const cat = PALETTE[category] as any;
-  return cat[color] || '#FF00FF';
+  const cat = PALETTE[category] as Record<string, string>;
+  return cat[color] || '#9b6bff';
 }

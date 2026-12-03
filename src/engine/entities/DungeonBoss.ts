@@ -1,6 +1,8 @@
 import * as THREE from 'three';
-import { Terrain } from '../world/Terrain';
+import { TerrainSampler } from '../world/Terrain';
 import { PALETTE } from '../graphics/Palette';
+import { ElementId } from '../magic/Elements';
+import type { CraftRank } from '../../ui/brand/VellumbraUIKit';
 
 /**
  * DungeonBoss represents the spectral guardian of the Crypt of Lost Souls ("Guardián Espectral").
@@ -10,8 +12,10 @@ import { PALETTE } from '../graphics/Palette';
 export class DungeonBoss {
   public mesh: THREE.Group;
   public position: THREE.Vector3;
-  public name = 'Guardián Espectral de la Cripta';
+  public name = 'Cuervánima · Guardián de la Cripta';
   public level = 5;
+  public element: ElementId = 'sombra';
+  public rank: CraftRank = 'S';
   public hp = 300;
   public maxHp = 300;
   public attackPower = 22;
@@ -28,10 +32,10 @@ export class DungeonBoss {
   private telegraphTimer = 0;
   private pulseTimer = 0;
 
-  constructor(scene: THREE.Scene, startX: number, startZ: number, terrain?: Terrain) {
+  constructor(scene: THREE.Scene, startX: number, startZ: number, terrain?: TerrainSampler) {
     this.mesh = new THREE.Group();
-    const groundY = terrain ? terrain.getHeightAt(startX, startZ) : 0;
-    this.position = new THREE.Vector3(startX, groundY + 1.2, startZ);
+    const groundY = terrain && startZ > -10 ? terrain.getHeightAt(startX, startZ) : 0;
+    this.position = new THREE.Vector3(startX, groundY + 0.2, startZ);
     this.mesh.position.copy(this.position);
 
     // 1. Boss Spectral Body (Imposing floating geometry with pixel art crystal aesthetic)
@@ -118,7 +122,7 @@ export class DungeonBoss {
     return false;
   }
 
-  public update(dt: number, playerPos: THREE.Vector3, terrain: Terrain, cameraYaw = 0) {
+  public update(dt: number, playerPos: THREE.Vector3, terrain: TerrainSampler, cameraYaw = 0) {
     if (this.isDead) {
       if (this.mesh.position.y > this.position.y - 2.0) {
         this.mesh.position.y -= dt * 1.0;
@@ -139,10 +143,10 @@ export class DungeonBoss {
       const angle = Math.atan2(playerPos.x - this.position.x, playerPos.z - this.position.z);
       const speed = this.phase === 2 ? 2.8 : 2.0;
 
-      // Move toward player if not too close
+      // Move toward player if not too close, clamped inside Sanctuary room [-5..5, -47..-37]
       if (distToPlayer > 2.0 && !this.isTelegraphing) {
-        this.position.x += Math.sin(angle) * speed * dt;
-        this.position.z += Math.cos(angle) * speed * dt;
+        this.position.x = Math.max(-4.8, Math.min(4.8, this.position.x + Math.sin(angle) * speed * dt));
+        this.position.z = Math.max(-46.8, Math.min(-37.2, this.position.z + Math.cos(angle) * speed * dt));
       }
 
       // Attack & Telegraph Logic
@@ -168,7 +172,7 @@ export class DungeonBoss {
       }
     }
 
-    // Update position on terrain/sanctuary
+    // Update position on sanctuary floor
     const groundY = terrain.getHeightAt(this.position.x, this.position.z);
     this.position.y = groundY + 0.2;
     this.mesh.position.copy(this.position);

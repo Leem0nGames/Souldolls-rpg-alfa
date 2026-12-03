@@ -3,12 +3,16 @@ import { TextureGenerator } from '../graphics/TextureGenerator';
 import { packTextureLoader } from '../assets/PackTextureLoader';
 import { PALETTE } from '../graphics/Palette';
 
+export interface TerrainSampler {
+  getHeightAt(x: number, z: number): number;
+}
+
 /**
  * Terrain creates a conventional 3D landscape with rolling hills,
  * natural slopes, and flat plateaus using smooth geometry and
  * pixel-art textures.
  */
-export class Terrain {
+export class Terrain implements TerrainSampler {
   public mesh: THREE.Mesh;
   public material: THREE.MeshStandardMaterial;
   public size: number;

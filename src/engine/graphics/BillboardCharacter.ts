@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { calculateSpriteGrid } from '../assets/spriteSlicer';
 
 export interface SpriteSheetConfig {
   cols: number;
@@ -12,6 +13,14 @@ export interface SpriteSheetConfig {
   frameInterval?: number; // seconds per animation frame
   /** Frame column shown at rest (RPG Maker XP standard: column 1). */
   idleFrame?: number;
+  /** Sequence of column indices for walk cycle (e.g. [1, 0, 3, 0]). */
+  walkFrames?: number[];
+  /** Sequence of column indices for idle cycle (e.g. [0, 2]). */
+  idleFrames?: number[];
+  /** Seconds per idle animation frame (default: 0.45s). */
+  idleInterval?: number;
+  /** Named animations definition dictionary. */
+  animations?: Record<string, string[]>;
   /** Half-texel UV frame inset in px to prevent neighbour-frame edge bleed (0 = off). */
   frameInsetPx?: number;
   /** PBR material tuning per asset (defaults: normalScale 0.7, roughness 0.85, metalness 0.05). */
@@ -36,11 +45,31 @@ export class BillboardCharacter {
   public material: THREE.MeshStandardMaterial;
 
   private texture: THREE.Texture;
-  private config: Required<SpriteSheetConfig>;
+  private config: SpriteSheetConfig & {
+    cols: number;
+    rows: number;
+    rowMapping: { down: number; left: number; right: number; up: number };
+    frameInterval: number;
+    idleFrame: number;
+    idleInterval: number;
+    frameInsetPx: number;
+    anchor: { x: number; y: number };
+    material: { normalScale?: number; roughness?: number; metalness?: number };
+  };
 
   private currentFrame = 0; // test: show first frame
   private currentRow = 0;   // 0 = Down/Front
   private animTimer = 0;
+  private idleTimer = 0;
+  private walkIndex = 0;
+  private idleIndex = 0;
+
+  public getCurrentFrame(): number { return this.currentFrame; }
+  public getCurrentRow(): number { return this.currentRow; }
+  public getAnimTimer(): number { return this.animTimer; }
+  public getFrameInterval(): number { return this.config.frameInterval; }
+  public getCols(): number { return this.config.cols; }
+  public getRows(): number { return this.config.rows; }
 
   // Flash timer for hit effects
   private flashTimer = 0;
@@ -70,6 +99,10 @@ export class BillboardCharacter {
       },
       frameInterval: customConfig?.frameInterval ?? 0.14,
       idleFrame: customConfig?.idleFrame ?? 0,
+      walkFrames: customConfig?.walkFrames,
+      idleFrames: customConfig?.idleFrames,
+      idleInterval: customConfig?.idleInterval ?? 0.45,
+      animations: customConfig?.animations,
       frameInsetPx: customConfig?.frameInsetPx ?? 0,
       anchor: customConfig?.anchor ?? { x: 0.5, y: 0 },
       material: customConfig?.material ?? {},
@@ -93,8 +126,8 @@ export class BillboardCharacter {
       normalMap = normClone;
     }
 
-    // Initial UV offset (Frame 1, Row 0 = Down)
-    this.updateUVOffset(1, this.config.rowMapping.down);
+    // Initial UV offset (configured idleFrame, Row 0 = Down)
+    this.updateUVOffset(this.config.idleFrame, this.config.rowMapping.down);
 
     // 1. Plane Geometry anchored per catalog anchor (default: feet at y=0)
     const planeGeo = new THREE.PlaneGeometry(width, height);
@@ -108,13 +141,14 @@ export class BillboardCharacter {
       map: this.texture,
       ...(normalMap ? { normalMap } : {}),
       normalScale: new THREE.Vector2(
-        this.config.material.normalScale ?? 0.7,
-        this.config.material.normalScale ?? 0.7
+        this.config.material.normalScale ?? 0.65,
+        this.config.material.normalScale ?? 0.65
       ),
       transparent: false, // Opaque cutout: alphaTest handles the alpha gracefully (fewer sort artifacts)
       alphaTest: 0.5, // Eliminates dark transparent halos in WebGL
-      roughness: this.config.material.roughness ?? 0.85,
+      roughness: this.config.material.roughness ?? 0.45,
       metalness: this.config.material.metalness ?? 0.05,
+      emissive: new THREE.Color(0x302b26), // Ambient tone keeps pixel-art vibrant and readable in shadow
       side: THREE.DoubleSide,
     });
 
@@ -163,7 +197,6 @@ export class BillboardCharacter {
     }
 
     const u = col / this.config.cols + insetU;
-    // In Three.js CanvasTexture UV space, V=0 is bottom, V=1 is top
     const v = 1 - (row + 1) / this.config.rows + insetV;
 
     const repeatU = 1 / this.config.cols - 2 * insetU;
@@ -175,12 +208,44 @@ export class BillboardCharacter {
       this.normalTexture.repeat.set(repeatU, repeatV);
       this.normalTexture.offset.set(u, v);
     }
-
   }
 
   private baseScaleX = 1.0;
   private baseScaleY = 1.0;
   private lastFacingRow = 1;
+
+  /**
+   * Updates the character's texture (e.g., after loading an external asset or workshop edit).
+   */
+  public updateTexture(newTexture: THREE.Texture, newNormalTexture?: THREE.Texture) {
+    this.texture = newTexture;
+    this.texture.wrapS = THREE.RepeatWrapping;
+    this.texture.wrapT = THREE.RepeatWrapping;
+    this.texture.needsUpdate = true;
+
+    const img = newTexture.image as { width?: number; height?: number; naturalWidth?: number; naturalHeight?: number } | undefined;
+    const w = img?.naturalWidth || img?.width || 128;
+    const h = img?.naturalHeight || img?.height || 192;
+    const grid = calculateSpriteGrid(w, h, this.config.cols, this.config.rows);
+    this.config.cols = grid.cols;
+    this.config.rows = grid.rows;
+
+    this.texture.repeat.set(1 / this.config.cols, 1 / this.config.rows);
+    this.material.map = newTexture;
+
+    if (newNormalTexture) {
+      const normClone = newNormalTexture.clone();
+      normClone.wrapS = THREE.RepeatWrapping;
+      normClone.wrapT = THREE.RepeatWrapping;
+      normClone.needsUpdate = true;
+      normClone.repeat.set(1 / this.config.cols, 1 / this.config.rows);
+      this.normalTexture = normClone;
+      this.material.normalMap = normClone;
+    }
+
+    this.material.needsUpdate = true;
+    this.updateUVOffset(this.currentFrame, this.currentRow);
+  }
 
   /**
    * Directly updates orientation and animation using normalized 2D movement input (-1 to 1)
@@ -194,7 +259,8 @@ export class BillboardCharacter {
     dt: number,
     isMoving: boolean,
     moveInput: { x: number; y: number },
-    cameraYaw: number
+    cameraYaw: number,
+    speed: number
   ) {
     // 1. Cylindrical billboarding: Sprite normal always faces camera
     this.spriteMesh.rotation.y = cameraYaw + Math.PI;
@@ -202,14 +268,14 @@ export class BillboardCharacter {
     const moving = isMoving && (moveInput.x !== 0 || moveInput.y !== 0);
     const targetRow = this.resolveFacingRow(moving, moveInput.x, moveInput.y);
 
-    this.advanceAnimation(dt, isMoving, targetRow);
+    this.advanceAnimation(dt, moving, targetRow, speed);
     this.handleHitFlash(dt);
   }
 
   /**
    * Calculates camera-relative direction for entities moving with a world angle (NPCs, enemies).
    */
-  public update(dt: number, isMoving: boolean, facingAngle: number, cameraYaw: number) {
+  public update(dt: number, isMoving: boolean, facingAngle: number, cameraYaw: number, speed: number = 4.0) {
     this.spriteMesh.rotation.y = cameraYaw + Math.PI;
 
     // Project world facing direction onto screen axes
@@ -226,7 +292,7 @@ export class BillboardCharacter {
 
     const targetRow = this.resolveFacingRow(isMoving, projRight, projUp);
 
-    this.advanceAnimation(dt, isMoving, targetRow);
+    this.advanceAnimation(dt, isMoving, targetRow, speed);
     this.handleHitFlash(dt);
   }
 
@@ -265,19 +331,44 @@ export class BillboardCharacter {
   }
 
   /**
-   * Advances the walk cycle while moving; snaps to the configurable idle
-   * frame (RPG Maker XP default: column 1) when at rest.
+   * Advances the walk cycle while moving (cycles walkFrames like [1, 0, 3, 0] or sequential columns);
+   * cycles idleFrames like [0, 2] or stays at idleFrame when at rest.
    */
-  private advanceAnimation(dt: number, isMoving: boolean, targetRow: number) {
+  private advanceAnimation(dt: number, isMoving: boolean, targetRow: number, speed: number) {
+    const walkFrames =
+      this.config.walkFrames && this.config.walkFrames.length > 0 ? this.config.walkFrames : null;
+    const idleFrames =
+      this.config.idleFrames && this.config.idleFrames.length > 0 ? this.config.idleFrames : null;
+
     if (isMoving) {
-      this.animTimer += dt;
+      // Modulate animation speed by player velocity
+      const speedFactor = Math.max(0.5, Math.min(2.0, speed / 4.0));
+      this.animTimer += dt * speedFactor;
       if (this.animTimer >= this.config.frameInterval) {
         this.animTimer = 0;
-        this.currentFrame = (this.currentFrame + 1) % this.config.cols;
+        if (walkFrames) {
+          this.walkIndex = (this.walkIndex + 1) % walkFrames.length;
+          this.currentFrame = walkFrames[this.walkIndex];
+        } else {
+          this.currentFrame = (this.currentFrame + 1) % this.config.cols;
+        }
       }
+      this.idleTimer = 0;
+      this.idleIndex = 0;
     } else {
-      this.currentFrame = this.config.idleFrame;
+      if (idleFrames) {
+        this.idleTimer += dt;
+        if (this.idleTimer >= this.config.idleInterval) {
+          this.idleTimer = 0;
+          this.idleIndex = (this.idleIndex + 1) % idleFrames.length;
+        }
+        this.currentFrame = idleFrames[this.idleIndex];
+      } else {
+        this.currentFrame = this.config.idleFrame;
+        this.idleTimer = 0;
+      }
       this.animTimer = 0;
+      this.walkIndex = 0;
     }
 
     this.updateUVOffset(this.currentFrame, targetRow);

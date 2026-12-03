@@ -16,6 +16,10 @@ export class InputManager {
   private isMouseDown = false;
   private lastMouseX = 0;
   private lastMouseY = 0;
+  private downX = 0;
+  private downY = 0;
+  private downTime = 0;
+  private downPointerType = '';
 
   // Pending camera deltas
   public deltaYaw = 0;
@@ -68,10 +72,15 @@ export class InputManager {
     element.addEventListener('pointerdown', (e) => {
       // Ignore if clicking on UI overlay controls
       if ((e.target as HTMLElement).closest('.touch-control')) return;
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
 
       this.isMouseDown = true;
       this.lastMouseX = e.clientX;
       this.lastMouseY = e.clientY;
+      this.downX = e.clientX;
+      this.downY = e.clientY;
+      this.downTime = performance.now();
+      this.downPointerType = e.pointerType;
     });
 
     window.addEventListener('pointermove', (e) => {
@@ -85,8 +94,16 @@ export class InputManager {
       this.deltaPitch += dy * 0.005;
     });
 
-    window.addEventListener('pointerup', () => {
+    window.addEventListener('pointerup', (e) => {
+      if (!this.isMouseDown) return;
       this.isMouseDown = false;
+      if (this.downPointerType === 'mouse' && e.button === 0) {
+        const moved = Math.hypot(e.clientX - this.downX, e.clientY - this.downY);
+        const elapsed = performance.now() - this.downTime;
+        if (moved < 6 && elapsed < 260) {
+          this.onAttack?.();
+        }
+      }
     });
   }
 

@@ -5,44 +5,15 @@ interface VirtualJoystickProps {
   size?: number;
 }
 
-export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({ onMove, size = 130 }) => {
+export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({ onMove, size = 96 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
   const [knobPos, setKnobPos] = useState({ x: 0, y: 0 });
   const touchIdRef = useRef<number | null>(null);
 
   const radius = size / 2;
-  const maxDistance = radius * 0.7;
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (touchIdRef.current !== null) return;
-    const touch = e.changedTouches[0];
-    touchIdRef.current = touch.identifier;
-    setActive(true);
-    updateKnob(touch.clientX, touch.clientY);
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    for (let i = 0; i < e.changedTouches.length; i++) {
-      const touch = e.changedTouches[i];
-      if (touch.identifier === touchIdRef.current) {
-        updateKnob(touch.clientX, touch.clientY);
-        break;
-      }
-    }
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    for (let i = 0; i < e.changedTouches.length; i++) {
-      if (e.changedTouches[i].identifier === touchIdRef.current) {
-        touchIdRef.current = null;
-        setActive(false);
-        setKnobPos({ x: 0, y: 0 });
-        onMove(0, 0);
-        break;
-      }
-    }
-  };
+  const maxDistance = radius * 0.68;
+  const knobSize = Math.max(36, Math.round(size * 0.37));
 
   const updateKnob = useCallback(
     (clientX: number, clientY: number) => {
@@ -62,13 +33,45 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({ onMove, size =
 
       setKnobPos({ x: dx, y: dy });
 
-      // Normalized coordinates: x from -1 (left) to 1 (right), y from -1 (down) to 1 (up)
       const normX = dx / maxDistance;
       const normY = -dy / maxDistance;
       onMove(normX, normY);
     },
     [maxDistance, onMove, radius]
   );
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    e.stopPropagation();
+    if (touchIdRef.current !== null) return;
+    const touch = e.changedTouches[0];
+    touchIdRef.current = touch.identifier;
+    setActive(true);
+    updateKnob(touch.clientX, touch.clientY);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    e.stopPropagation();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const touch = e.changedTouches[i];
+      if (touch.identifier === touchIdRef.current) {
+        updateKnob(touch.clientX, touch.clientY);
+        break;
+      }
+    }
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    e.stopPropagation();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === touchIdRef.current) {
+        touchIdRef.current = null;
+        setActive(false);
+        setKnobPos({ x: 0, y: 0 });
+        onMove(0, 0);
+        break;
+      }
+    }
+  };
 
   return (
     <div
@@ -77,26 +80,26 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({ onMove, size =
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
-      className="touch-control relative bg-[#0B080E] border-2 border-[#8A6A3B] shadow-[4px_4px_0px_#000000] flex items-center justify-center select-none touch-none"
+      className="touch-control relative bg-[#14111c]/95 border-[3px] md:border-[4px] border-[#a67f46] shadow-[0_4px_0_0_#0b090e] flex items-center justify-center select-none touch-none"
       style={{ width: `${size}px`, height: `${size}px` }}
+      aria-label="Joystick de movimiento"
     >
-      {/* Outer directional indicators */}
-      <div className="absolute inset-2 border border-dashed border-[#6B5C70]" />
-      <div className="absolute top-2 w-2 h-2 bg-[#E8B84A]" />
-      <div className="absolute bottom-2 w-2 h-2 bg-[#E8B84A]" />
-      <div className="absolute left-2 w-2 h-2 bg-[#E8B84A]" />
-      <div className="absolute right-2 w-2 h-2 bg-[#E8B84A]" />
+      <div className="absolute inset-1.5 border-2 border-dashed border-[#5c4227]" />
+      <div className="absolute top-1 w-1.5 h-1.5 bg-[#e8b84a]" />
+      <div className="absolute bottom-1 w-1.5 h-1.5 bg-[#e8b84a]" />
+      <div className="absolute left-1 w-1.5 h-1.5 bg-[#e8b84a]" />
+      <div className="absolute right-1 w-1.5 h-1.5 bg-[#e8b84a]" />
 
-      {/* Thumb Knob */}
       <div
-        className={`w-12 h-12 bg-[#2A1F2D] border-2 border-[#E8B84A] shadow-[2px_2px_0px_#000000] flex items-center justify-center ${
-          active ? 'bg-[#8A6A3B]' : ''
-        }`}
+        className="border-[3px] border-[#e8b84a] shadow-[0_3px_0_0_#0b090e] flex items-center justify-center"
         style={{
+          width: `${knobSize}px`,
+          height: `${knobSize}px`,
+          backgroundColor: active ? '#5d329e' : '#24123a',
           transform: `translate(${knobPos.x}px, ${knobPos.y}px)`,
         }}
       >
-        <div className="w-3 h-3 bg-[#FFF9F0]" />
+        <div className="w-2.5 h-2.5 bg-[#f1e6c8]" />
       </div>
     </div>
   );

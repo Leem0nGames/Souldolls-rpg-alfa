@@ -34,7 +34,7 @@ export const INITIAL_QUESTS: QuestDefinition[] = [
   {
     id: 'quest_talk_rhogar',
     title: 'El Consejo del Sabio',
-    description: 'Habla con el anciano Rhogar en el claro inicial para comprender la naturaleza de las almas en Luminati.',
+    description: 'Habla con el anciano Rhogar en el claro inicial para comprender el vínculo de las almas en Vellumbra.',
     npcId: 'npc_elder_rhogar',
     objectives: [
       {

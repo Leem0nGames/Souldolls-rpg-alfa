@@ -17,6 +17,16 @@ export interface SpriteAnimationConfig {
     up: number;
   };
   frameInterval?: number; // seconds per animation frame
+  /** Frame column shown at rest (default: 0). */
+  idleFrame?: number;
+  /** Sequence of column indices for walk cycle (e.g. [1, 0, 3, 0]). */
+  walkFrames?: number[];
+  /** Sequence of column indices for idle cycle (e.g. [0, 2]). */
+  idleFrames?: number[];
+  /** Seconds per idle animation frame (default: 0.45s). */
+  idleInterval?: number;
+  /** Named animations definition matching JSON spritesheet formats. */
+  animations?: Record<string, string[]>;
   /** Half-texel UV inset around each frame (in px) to prevent neighbour-frame edge bleed. 0 = disabled. */
   frameInsetPx?: number;
 }

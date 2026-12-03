@@ -3,6 +3,7 @@ import { SpriteAssetDefinition } from './types';
 import { ASSET_CATALOG } from './catalog';
 import { SpriteSheetGenerator } from '../graphics/SpriteSheetGenerator';
 import { resolveSpriteCandidates } from './optimizedSrc';
+import { calculateSpriteGrid } from './spriteSlicer';
 
 /**
  * SpriteLoader asynchronously loads external PNG spritesheets with pixel-art
@@ -13,6 +14,8 @@ export class SpriteLoader {
   private static instance: SpriteLoader;
   private textureCache = new Map<string, THREE.Texture>();
   private fallbackTextures = new Map<string, THREE.Texture>();
+  private fallbackInstances = new Map<string, THREE.Texture[]>();
+  private listeners = new Map<string, Array<() => void>>();
   private pendingLoads = new Map<string, Promise<THREE.Texture>>();
   private loader = new THREE.TextureLoader();
 
@@ -21,6 +24,13 @@ export class SpriteLoader {
       this.instance = new SpriteLoader();
     }
     return this.instance;
+  }
+
+  public onAssetLoaded(assetId: string, callback: () => void): void {
+    if (!this.listeners.has(assetId)) {
+      this.listeners.set(assetId, []);
+    }
+    this.listeners.get(assetId)!.push(callback);
   }
 
   /**
@@ -56,7 +66,7 @@ export class SpriteLoader {
    */
   public async loadSprite(def: SpriteAssetDefinition): Promise<THREE.Texture> {
     const cached = this.textureCache.get(def.id);
-    if (cached) return cached;
+    if (cached && !this.fallbackTextures.has(def.id)) return cached;
 
     const pending = this.pendingLoads.get(def.id);
     if (pending) return pending;
@@ -98,18 +108,39 @@ export class SpriteLoader {
     onSuccess: (tex: THREE.Texture) => void,
     onFail: () => void
   ): void {
+    void this.diagnoseAssetPath(candidates[0]);
     this.loader.load(
       candidates[0],
-      onSuccess,
+      (tex) => {
+        onSuccess(tex);
+      },
       undefined,
-      () => {
+      (err) => {
+        console.warn(`[SpriteLoader] Failed to load candidate ${candidates[0]}:`, err);
         if (candidates.length > 1) {
           this.loadTextureChain(candidates.slice(1), onSuccess, onFail);
         } else {
+          console.warn(`[SpriteLoader] Graceful fallback activated for texture chain: ${candidates.join(', ')}`);
           onFail();
         }
       }
     );
+  }
+
+  private async diagnoseAssetPath(url: string): Promise<void> {
+    if (typeof window === 'undefined') return;
+    try {
+      const fullUrl = new URL(url, window.location.origin).href;
+      const res = await fetch(fullUrl, { method: 'HEAD' });
+      const contentType = res.headers.get('content-type') || 'unknown';
+      const corsHeader = res.headers.get('access-control-allow-origin') || 'not-set';
+      console.log(`[SpriteLoader Diagnostic] Path: "${url}" -> FullURL: "${fullUrl}" | Status: ${res.status} ${res.statusText} | Content-Type: ${contentType} | CORS: ${corsHeader}`);
+      if (!res.ok) {
+        console.warn(`[SpriteLoader Diagnostic Suggestion] Asset returned status ${res.status}. Check if file exists in public directory or verify path mapping in catalog.ts (e.g. ensure assets are placed under public/assets/... and paths start with /assets/...).`);
+      }
+    } catch (e) {
+      console.warn(`[SpriteLoader Diagnostic] Network/CORS error checking "${url}":`, e);
+    }
   }
 
   /** Applies pixel-art texture settings, caches and resolves a loaded external texture. */
@@ -124,8 +155,36 @@ export class SpriteLoader {
     loadedTex.wrapS = THREE.RepeatWrapping;
     loadedTex.wrapT = THREE.RepeatWrapping;
     loadedTex.colorSpace = THREE.SRGBColorSpace;
+
+    const img = loadedTex.image as { width?: number; height?: number; naturalWidth?: number; naturalHeight?: number } | undefined;
+    const width = img?.naturalWidth || img?.width || 0;
+    const height = img?.naturalHeight || img?.height || 0;
+    const grid = calculateSpriteGrid(width, height);
+    console.log(`[SpriteLoader Texture Diagnostic] Asset ID: "${assetId}" | Dimensions: ${width}x${height}px | Calculated Frame Grid: ${grid.cols}x${grid.rows} (Frame Size: ${grid.frameWidth}x${grid.frameHeight}px)`);
+
+    this.fallbackTextures.delete(assetId);
     this.textureCache.set(assetId, loadedTex);
     this.pendingLoads.delete(assetId);
+
+    const fallbacks = this.fallbackInstances.get(assetId);
+    if (fallbacks) {
+      for (const fb of fallbacks) {
+        fb.image = loadedTex.image;
+        fb.wrapS = loadedTex.wrapS;
+        fb.wrapT = loadedTex.wrapT;
+        fb.magFilter = loadedTex.magFilter;
+        fb.minFilter = loadedTex.minFilter;
+        fb.colorSpace = loadedTex.colorSpace;
+        fb.needsUpdate = true;
+      }
+      this.fallbackInstances.delete(assetId);
+    }
+
+    this.listeners.get(assetId)?.forEach((cb) => {
+      cb();
+    });
+    this.listeners.delete(assetId);
+
     resolve(loadedTex);
   }
 
@@ -150,13 +209,15 @@ export class SpriteLoader {
       this.fallbackTextures.get(assetId) ?? this.getFallbackTexture(def.fallbackKey);
     this.fallbackTextures.set(assetId, fallback);
 
+    let list = this.fallbackInstances.get(assetId);
+    if (!list) {
+      list = [];
+      this.fallbackInstances.set(assetId, list);
+    }
+    list.push(fallback);
+
     // Attempt external load in background
-    void this.loadSprite(def).then((loadedTex) => {
-      if (loadedTex !== fallback) {
-        fallback.image = loadedTex.image;
-        fallback.needsUpdate = true;
-      }
-    });
+    void this.loadSprite(def);
 
     return fallback;
   }

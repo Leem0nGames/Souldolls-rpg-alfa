@@ -1,9 +1,16 @@
 import * as THREE from 'three';
-import { Terrain } from '../world/Terrain';
+import { TerrainSampler } from '../world/Terrain';
 import { WorldObstacle } from '../world/Environment';
 import { BillboardCharacter } from '../graphics/BillboardCharacter';
 import { spriteLoader } from '../assets/SpriteLoader';
 import { ASSET_CATALOG } from '../assets/catalog';
+import { ElementId, ELEMENT_MAP } from '../magic/Elements';
+import {
+  DEFAULT_DOLL_APPEARANCE,
+  DollSpriteSheetGenerator,
+  EquippedDollSlots,
+} from '../graphics/DollSpriteSheetGenerator';
+import type { DollAppearance } from '../../ui/brand/DollSprite';
 
 /**
  * Player represents the controllable 2.5D pixel-art adventurer in the 3D world.
@@ -24,12 +31,17 @@ export class Player {
   public level = 1;
   public hp = 100;
   public maxHp = 100;
+  public baseMaxHp = 100;
   public mana = 100;
   public maxMana = 100;
   public xp = 0;
   public maxXp = 100;
+  public baseAttackPower = 35;
   public attackPower = 35;
+  public baseDefense = 10;
   public defense = 10;
+  public activeElement: ElementId = 'marea';
+  public reduceFlashes = false;
   public isInvulnerable = false;
 
   private billboard: BillboardCharacter;
@@ -41,29 +53,61 @@ export class Player {
   private invulnerableTimer = 0;
   private dodgeDirection = new THREE.Vector3();
 
-  constructor(scene: THREE.Scene, startX = 0, startZ = 0, terrain: Terrain) {
+  constructor(
+    scene: THREE.Scene,
+    startX = 0,
+    startZ = 0,
+    terrain: TerrainSampler,
+    assetId: string = 'souldoll'
+  ) {
     this.mesh = new THREE.Group();
     const groundY = terrain.getHeightAt(startX, startZ);
     this.position = new THREE.Vector3(startX, groundY, startZ);
     this.mesh.position.copy(this.position);
 
-    // 1. Create Billboard Character using SpriteLoader and Catalog
-    const def = ASSET_CATALOG.hero_adventurer;
-    const heroTex = spriteLoader.getTexture('hero_adventurer');
-    const heroNorm = spriteLoader.getNormalMap('hero_adventurer');
-    this.billboard = new BillboardCharacter(
-      heroTex,
-      def.scale.width,
-      def.scale.height,
-      { ...def.animation, anchor: def.anchor, material: def.material },
-      heroNorm
-    );
+    // 1. Create Billboard Character (Procedural 2D Doll 4-head matrix by default, or catalog override)
+    if (assetId !== 'souldoll' && ASSET_CATALOG[assetId]) {
+      const def = ASSET_CATALOG[assetId];
+      const heroTex = spriteLoader.getTexture(assetId);
+      const heroNorm = spriteLoader.getNormalMap(assetId);
+      this.billboard = new BillboardCharacter(
+        heroTex,
+        def.scale.width,
+        def.scale.height,
+        { ...def.animation, anchor: def.anchor, material: def.material },
+        heroNorm
+      );
+      spriteLoader.onAssetLoaded(assetId, () => {
+        this.billboard.updateTexture(spriteLoader.getTexture(assetId));
+      });
+    } else {
+      const dollBundle = DollSpriteSheetGenerator.createDollSpriteSheetBundle(DEFAULT_DOLL_APPEARANCE);
+      this.billboard = new BillboardCharacter(
+        dollBundle.map,
+        1.05,
+        2.1,
+        {
+          cols: 4,
+          rows: 4,
+          rowMapping: { down: 0, left: 1, right: 2, up: 3 },
+          frameInterval: 0.14,
+          idleFrame: 0,
+          walkFrames: [1, 0, 3, 0],
+          idleFrames: [0, 2],
+          idleInterval: 0.45,
+          frameInsetPx: 0.25,
+          anchor: { x: 0.5, y: 0.0 },
+          material: { normalScale: 0.75, roughness: 0.85, metalness: 0.05 },
+        },
+        dollBundle.normalMap
+      );
+    }
     this.mesh.add(this.billboard.mesh);
 
     // 2. 3D Arc Slash Effect Mesh for combat feedback
     const slashGeo = new THREE.RingGeometry(0.8, 1.4, 16, 1, 0, Math.PI * 0.8);
     const slashMat = new THREE.MeshBasicMaterial({
-      color: 0x93c5fd,
+      color: 0x5fe4d3,
       side: THREE.DoubleSide,
       transparent: true,
       opacity: 0.0,
@@ -76,14 +120,51 @@ export class Player {
     scene.add(this.mesh);
   }
 
+  public getBillboard(): BillboardCharacter {
+    return this.billboard;
+  }
+
+  public setAppearance(appearance: DollAppearance, equipped?: EquippedDollSlots) {
+    const bundle = DollSpriteSheetGenerator.createDollSpriteSheetBundle(appearance, equipped);
+    this.billboard.updateTexture(bundle.map, bundle.normalMap);
+    const slashColor = ELEMENT_MAP[this.activeElement]?.main || appearance.alma;
+    if (slashColor) {
+      (this.slashMesh.material as THREE.MeshBasicMaterial).color.set(slashColor);
+    }
+  }
+
+  public applyWorkshopBonuses(
+    element: ElementId,
+    bonusAttack: number,
+    bonusHp: number,
+    bonusDefense: number
+  ) {
+    this.activeElement = element;
+    const elemColor = ELEMENT_MAP[element]?.main;
+    if (elemColor) {
+      (this.slashMesh.material as THREE.MeshBasicMaterial).color.set(elemColor);
+    }
+    this.attackPower = this.baseAttackPower + bonusAttack;
+    this.defense = this.baseDefense + bonusDefense;
+    const prevMax = this.maxHp;
+    this.maxHp = this.baseMaxHp + bonusHp;
+    if (this.maxHp > prevMax) {
+      this.hp = Math.min(this.maxHp, this.hp + (this.maxHp - prevMax));
+    } else {
+      this.hp = Math.min(this.maxHp, this.hp);
+    }
+  }
+
   public triggerAttack() {
     if (this.isAttacking) return;
     this.isAttacking = true;
     this.attackTimer = 0.28;
-    this.billboard.triggerHitFlash(0.08);
+    if (!this.reduceFlashes) {
+      this.billboard.triggerHitFlash(0.08);
+    }
 
     // Flash sword slash arc
-    (this.slashMesh.material as THREE.MeshBasicMaterial).opacity = 0.85;
+    (this.slashMesh.material as THREE.MeshBasicMaterial).opacity = this.reduceFlashes ? 0.35 : 0.85;
     this.slashMesh.rotation.z = this.rotationY + Math.PI / 4;
   }
 
@@ -114,7 +195,9 @@ export class Player {
 
     const actualDamage = Math.max(5, amount - Math.floor(this.defense / 2));
     this.hp = Math.max(0, this.hp - actualDamage);
-    this.billboard.triggerHitFlash(0.2);
+    if (!this.reduceFlashes) {
+      this.billboard.triggerHitFlash(0.2);
+    }
     this.isInvulnerable = true;
     this.invulnerableTimer = 0.6; // brief i-frames after taking hit
 
@@ -123,7 +206,9 @@ export class Player {
 
   public heal(amount: number) {
     this.hp = Math.min(this.maxHp, this.hp + amount);
-    this.billboard.triggerHitFlash(0.15);
+    if (!this.reduceFlashes) {
+      this.billboard.triggerHitFlash(0.15);
+    }
   }
 
   public consumeMana(amount: number): boolean {
@@ -136,7 +221,7 @@ export class Player {
     dt: number,
     moveInput: { x: number; y: number },
     cameraYaw: number,
-    terrain: Terrain,
+    terrain: TerrainSampler,
     obstacles: WorldObstacle[]
   ) {
     // 1. Regenerate Mana over time
@@ -158,9 +243,17 @@ export class Player {
       slashMat.opacity = Math.max(0, (1 - slashProgress) * 0.9);
       this.slashMesh.scale.setScalar(1 + slashProgress * 0.4);
 
+      if (!this.isDodging) {
+        const lunge = Math.sin(slashProgress * Math.PI);
+        this.billboard.setScale(1 + lunge * 0.14, 1 - lunge * 0.06);
+      }
+
       if (this.attackTimer <= 0) {
         this.isAttacking = false;
         slashMat.opacity = 0.0;
+        if (!this.isDodging) {
+          this.billboard.setScale(1.0, 1.0);
+        }
       }
     }
 
@@ -230,7 +323,7 @@ export class Player {
     this.mesh.position.copy(this.position);
 
     // 7. Update Billboard Sprite directly with input handler without inversion
-    this.billboard.updateWithInput(dt, this.isMoving, moveInput, cameraYaw);
+    this.billboard.updateWithInput(dt, this.isMoving, moveInput, cameraYaw, this.speed);
   }
 
   private checkCollision(x: number, z: number, obstacles: WorldObstacle[]): boolean {

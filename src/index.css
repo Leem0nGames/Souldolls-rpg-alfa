@@ -2,124 +2,386 @@
 
 @layer base {
   :root {
-    /* Base */
-    --s-base-1: #14101C;
-    --s-base-2: #2A1F2D;
-    --s-base-bronze: #8A6A3B;
-    --s-base-gold: #E8B84A;
-    --s-base-cream: #F2E6C9;
-    --s-base-cyan: #5FE3D2;
-    --s-base-violet: #9B6BFF;
-    --s-base-crimson: #C2234B;
-    --s-base-pink: #FF8FB8;
+    /* Noche (Fondos, marcos y sombras — nunca negro puro #000000) */
+    --sd-noche-profunda: #0b090e;
+    --sd-noche: #14111c;
+    --sd-violeta-noche: #24123a;
+    --sd-humo-noche: #2a1f2d;
+    --sd-ceniza: #3d3242;
+    --sd-piedra: #6b5c6f;
+    --sd-niebla: #a79ba7;
 
-    /* Neutrals */
-    --s-black: #000000;
-    --s-abyss: #0B080E;
-    --s-ash: #3D3242;
-    --s-stone: #6B5C70;
-    --s-bone: #A89BA8;
-    --s-white: #FFF9F0;
+    /* Violeta Alma */
+    --sd-amatista: #3c1c6f;
+    --sd-violeta-real: #5d329e;
+    --sd-ciruela: #6c3b8a;
+    --sd-lila: #7f4ad6;
+    --sd-violeta: #9b6bff;
+    --sd-orquidea: #b791ff;
+    --sd-espectro: #d1befe;
+    --sd-lavanda: #f3effe;
 
-    /* Woods & Bronze */
-    --s-oak: #3B2B1A;
-    --s-umber: #5C4227;
-    --s-tarnished: #A67F46;
-    --s-brass: #F4D073;
-    --s-palegold: #FCEDB8;
-    --s-rust: #6E3A1B;
-    --s-leather: #7A4F2E;
+    /* Hueso y Porcelana (nunca blanco puro #ffffff) */
+    --sd-arena: #c2a77c;
+    --sd-hueso: #f1e6c8;
+    --sd-porcelana: #fff9ef;
 
-    /* Reds & Pinks */
-    --s-blood-dark: #4A0B18;
-    --s-blood-moon: #6E0C25;
-    --s-rosewood: #911934;
-    --s-ruby: #E23E66;
-    --s-coral: #F06060;
-    --s-peach: #FFB3CE;
-    --s-pallerose: #FFD6E4;
-    --s-cherry: #FFEBF2;
+    /* Ámbar Vela */
+    --sd-bronce: #8a6a3b;
+    --sd-laton: #a67f46;
+    --sd-ambar: #e8b84a;
+    --sd-vela: #f4d072;
+    --sd-luz-vela: #fcecb8;
 
-    /* Violets */
-    --s-nightshade: #24123B;
-    --s-amethyst: #3C1C6E;
-    --s-purple: #5E329E;
-    --s-lilac: #7F4AD6;
-    --s-orchid: #B691FF;
-    --s-ghost: #D1BEFF;
-    --s-lavender: #F4EFFF;
-    --s-hexpurple: #6C3B8A;
+    /* Madera y Cuero */
+    --sd-roble: #3b2b1b;
+    --sd-nogal: #443321;
+    --sd-sombra-madera: #5c4227;
+    --sd-oxido: #6f3a1b;
+    --sd-cuero: #7a4f2d;
+    --sd-madera-clara: #9e7d5a;
 
-    /* Cyans & Nature */
-    --s-slate: #1B2A2A;
-    --s-deepabyss: #123F3C;
-    --s-teal: #1F6B65;
-    --s-aqua: #32A89D;
-    --s-mint: #85EADD;
-    --s-ice: #B8F4EE;
-    --s-frosted: #D9FBF7;
-    --s-emerald: #2D8C55;
+    /* Hilo Rojo */
+    --sd-vino-oscuro: #490b18;
+    --sd-sangre: #6e0c25;
+    --sd-granate: #911934;
+    --sd-carmesí: #c2234b;
+    --sd-rubi: #e33e66;
+    --sd-brasa: #f06060;
+    --sd-rosa-hilo: #ff8eb9;
+    --sd-rubor: #ffb3cf;
+    --sd-rosa-palida: #ffd6e4;
+    --sd-petalo: #ffecf2;
 
-    /* Environment */
-    --s-pitchgreen: #10160D;
-    --s-forestgreen: #2A3D24;
-    --s-olivedrab: #4C5C36;
-    --s-mossgreen: #7A8B3F;
-    --s-dirtbrown: #453322;
-    --s-stoneshadow: #2F3640;
-    --s-stonemid: #4B5563;
-    --s-stonehighlight: #6B778C;
-    --s-sand: #C2A77C;
-    --s-woodhighlight: #9E7D5A;
+    /* Bruma Turquesa */
+    --sd-pizarra: #1b2b2b;
+    --sd-abismo: #123f3c;
+    --sd-turquesa-prof: #1f6c66;
+    --sd-agua: #32a89c;
+    --sd-bruma: #5fe4d3;
+    --sd-menta: #85e9dd;
+    --sd-hielo: #b7f4ed;
+    --sd-escarcha: #d8fbf7;
 
-    /* UI Accents */
-    --s-danger: #FF0000;
-    --s-warning: #FFAA00;
-    --s-success: #00E639;
-    --s-manablue: #0077FF;
-    --s-poison: #8F00FF;
-    --s-goldacc: #FFD700;
-    --s-purewhite: #FFFFFF;
-    --s-deepdark: #050505;
+    /* Musgo */
+    --sd-musgo-negro: #10150e;
+    --sd-musgo-oscuro: #2a3c24;
+    --sd-musgo: #4c5c37;
+    --sd-brotes: #7a8a3f;
+    --sd-esmeralda: #2d8b56;
+
+    /* Acero Azulado */
+    --sd-acero-oscuro: #2f3640;
+    --sd-acero: #4c5564;
+    --sd-acero-claro: #6b778d;
+
+    /* Señales (solo UI y depuración) */
+    --sd-peligro: #fe0000;
+    --sd-aviso: #ffaa01;
+    --sd-oro-rango: #fed700;
+    --sd-sana: #00e739;
+    --sd-mana-azul: #0077ff;
+    --sd-veneno: #9000ff;
+
+    /* Legacy CSS variable mappings */
+    --s-base-1: #14111c;
+    --s-base-2: #2a1f2d;
+    --s-base-bronze: #8a6a3b;
+    --s-base-gold: #e8b84a;
+    --s-base-cream: #f1e6c8;
+    --s-base-cyan: #5fe4d3;
+    --s-base-violet: #9b6bff;
+    --s-base-crimson: #c2234b;
+    --s-base-pink: #ff8eb9;
+    --s-black: #0b090e;
+    --s-abyss: #0b090e;
+    --s-ash: #3d3242;
+    --s-stone: #6b5c6f;
+    --s-bone: #a79ba7;
+    --s-white: #fff9ef;
+
+    /* Text scaling variable controlled by accessibility options */
+    --sd-ui-scale: 1;
   }
 
+  * {
+    border-radius: 0 !important;
+  }
+
+  html,
   body {
-    background-color: var(--s-abyss);
-    color: var(--s-white);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    background-color: #0b090e;
+    color: #f1e6c8;
+    font-family: 'Pixelify Sans', sans-serif;
+    -webkit-font-smoothing: none;
+    -moz-osx-font-smoothing: grayscale;
+    font-smooth: never;
     image-rendering: pixelated;
     overflow: hidden;
     user-select: none;
+    overscroll-behavior: none;
+    height: 100%;
   }
 }
 
-/* Retro Pixel Art UI Utility Classes (No Gradients, No Blur, No 3D Shadows) */
+/* Altura dinámica y zonas seguras para navegadores móviles */
+.sd-dvh-screen {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.sd-safe-top {
+  padding-top: max(0.625rem, env(safe-area-inset-top));
+}
+
+.sd-safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.sd-scroll-touch {
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+/* Tipografía Oficial (4 Voces de la Biblia de Marca) */
+.font-talla {
+  font-family: 'Jacquard 24', serif;
+  font-weight: 400;
+}
+
+.font-manda {
+  font-family: 'Pixelify Sans', sans-serif;
+}
+
+.font-susurra {
+  font-family: 'Silkscreen', sans-serif;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-cuenta {
+  font-family: 'IM Fell English', serif;
+  font-style: italic;
+}
+
+/* Escala de texto accesible */
+.sd-scaled-ui {
+  font-size: calc(16px * var(--sd-ui-scale));
+}
+
+[data-text-scale='100'] {
+  --sd-ui-scale: 1;
+}
+
+[data-text-scale='125'] {
+  --sd-ui-scale: 1.15;
+}
+
+[data-text-scale='150'] {
+  --sd-ui-scale: 1.28;
+}
+
+/* Reducir destellos */
+[data-reduce-flash='true'] .sd-animated-glow,
+[data-reduce-flash='true'] .animate-pulse,
+[data-reduce-flash='true'] .animate-ping,
+[data-reduce-flash='true'] .animate-bounce {
+  animation: none !important;
+}
+
+[data-reduce-flash='true'] .sd-ambient-glow {
+  opacity: 0.25 !important;
+  transition: none !important;
+}
+
+/* UI Kit · Marco de Panel */
+.sd-panel {
+  position: relative;
+  background-color: #14111c;
+  border: 4px solid #a67f46;
+  box-shadow: 0 0 0 4px #0b090e, inset 0 0 0 2px #5c4227;
+  color: #f1e6c8;
+  font-family: 'Pixelify Sans', sans-serif;
+}
+
+.sd-panel-compact {
+  position: relative;
+  background-color: #14111c;
+  border: 3px solid #a67f46;
+  box-shadow: 0 0 0 3px #0b090e, inset 0 0 0 2px #5c4227;
+  color: #f1e6c8;
+  font-family: 'Pixelify Sans', sans-serif;
+}
+
+.sd-panel-header {
+  background-color: #24123a;
+  border-bottom: 2px solid #8a6a3b;
+}
+
+/* UI Kit · Botones Sello de Cera */
+.sd-btn {
+  box-sizing: border-box;
+  font-family: 'Pixelify Sans', sans-serif;
+  font-weight: 700;
+  color: #fff9ef;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 90ms steps(2, end), filter 90ms steps(2, end);
+}
+
+.sd-btn:focus-visible {
+  outline: 4px dashed #e8b84a;
+  outline-offset: 4px;
+}
+
+.sd-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.sd-btn:active:not(:disabled) {
+  transform: translateY(4px);
+}
+
+.sd-btn:disabled {
+  background-color: #2a1f2d !important;
+  border-color: #14111c !important;
+  color: #a79ba7 !important;
+  box-shadow: none !important;
+  cursor: not-allowed;
+}
+
+.sd-btn-crimson {
+  background-color: #c2234b;
+  border: 4px solid #490b18;
+  box-shadow: inset 4px 4px 0 #e33e66, inset -4px -4px 0 #911934, 0 4px 0 0 #0b090e;
+}
+.sd-btn-crimson:hover:not(:disabled) {
+  box-shadow: inset 4px 4px 0 #e33e66, inset -4px -4px 0 #911934, 0 6px 0 0 #0b090e, 0 0 18px 2px #c2234b88;
+}
+.sd-btn-crimson:active:not(:disabled) {
+  background-color: #911934;
+  box-shadow: inset 4px 4px 0 #6e0c25, inset -4px -4px 0 #c2234b;
+}
+
+.sd-btn-violet {
+  background-color: #5d329e;
+  border: 4px solid #24123a;
+  box-shadow: inset 4px 4px 0 #7f4ad6, inset -4px -4px 0 #3c1c6f, 0 4px 0 0 #0b090e;
+}
+.sd-btn-violet:hover:not(:disabled) {
+  box-shadow: inset 4px 4px 0 #7f4ad6, inset -4px -4px 0 #3c1c6f, 0 6px 0 0 #0b090e, 0 0 18px 2px #7f4ad666;
+}
+.sd-btn-violet:active:not(:disabled) {
+  background-color: #3c1c6f;
+  box-shadow: inset 4px 4px 0 #24123a, inset -4px -4px 0 #5d329e;
+}
+
+.sd-btn-teal {
+  background-color: #1f6c66;
+  border: 4px solid #1b2b2b;
+  box-shadow: inset 4px 4px 0 #32a89c, inset -4px -4px 0 #123f3c, 0 4px 0 0 #0b090e;
+}
+.sd-btn-teal:hover:not(:disabled) {
+  box-shadow: inset 4px 4px 0 #32a89c, inset -4px -4px 0 #123f3c, 0 6px 0 0 #0b090e, 0 0 18px 2px #32a89c66;
+}
+.sd-btn-teal:active:not(:disabled) {
+  background-color: #123f3c;
+  box-shadow: inset 4px 4px 0 #1b2b2b, inset -4px -4px 0 #1f6c66;
+}
+
+.sd-btn-smoke {
+  background-color: #3d3242;
+  border: 4px solid #14111c;
+  box-shadow: inset 4px 4px 0 #6b5c6f, inset -4px -4px 0 #2a1f2d, 0 4px 0 0 #0b090e;
+}
+.sd-btn-smoke:hover:not(:disabled) {
+  box-shadow: inset 4px 4px 0 #6b5c6f, inset -4px -4px 0 #2a1f2d, 0 6px 0 0 #0b090e;
+}
+.sd-btn-smoke:active:not(:disabled) {
+  background-color: #2a1f2d;
+  box-shadow: inset 4px 4px 0 #14111c, inset -4px -4px 0 #3d3242;
+}
+
+.sd-btn-amber {
+  background-color: #8a6a3b;
+  border: 4px solid #3b2b1b;
+  box-shadow: inset 4px 4px 0 #e8b84a, inset -4px -4px 0 #5c4227, 0 4px 0 0 #0b090e;
+}
+.sd-btn-amber:active:not(:disabled) {
+  background-color: #5c4227;
+  box-shadow: inset 4px 4px 0 #3b2b1b, inset -4px -4px 0 #8a6a3b;
+}
+
+/* Barras bicolor 50/50 */
+.sd-bar-track {
+  background-color: #0b090e;
+  border: 3px solid #3d3242;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* Rango hexagonal */
+.sd-hex {
+  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
+}
+
+/* Hilo rojo punteado separador */
+.sd-stitch-line {
+  height: 4px;
+  background: repeating-linear-gradient(90deg, #c2234b 0 14px, transparent 14px 22px);
+}
+
+/* Legacy utility aliases aligned strictly to Brand Bible */
 .pixel-box {
-  background-color: var(--s-base-1);
-  border: 2px solid var(--s-base-bronze);
-  box-shadow: 4px 4px 0px var(--s-black);
+  background-color: #14111c;
+  border: 4px solid #a67f46;
+  box-shadow: 0 0 0 4px #0b090e, inset 0 0 0 2px #5c4227;
+  color: #f1e6c8;
 }
 
 .pixel-box-sm {
-  background-color: var(--s-base-1);
-  border: 2px solid var(--s-stone);
-  box-shadow: 2px 2px 0px var(--s-black);
+  background-color: #14111c;
+  border: 3px solid #6b5c6f;
+  box-shadow: 0 3px 0 0 #0b090e;
+  color: #f1e6c8;
 }
 
 .pixel-button {
-  background-color: var(--s-base-2);
-  border: 2px solid var(--s-base-gold);
-  color: var(--s-white);
-  box-shadow: 2px 2px 0px var(--s-black);
-  transition: none;
+  background-color: #24123a;
+  border: 3px solid #a67f46;
+  color: #fff9ef;
+  box-shadow: 0 4px 0 0 #0b090e;
+  font-family: 'Pixelify Sans', sans-serif;
 }
 
 .pixel-button:hover {
-  background-color: var(--s-base-bronze);
-  border-color: var(--s-purewhite);
+  background-color: #3c1c6f;
+  border-color: #e8b84a;
 }
 
 .pixel-button:active {
-  transform: translate(2px, 2px);
+  transform: translateY(3px);
   box-shadow: none;
+}
+
+/* Scrollbar temática Vellumbra */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #0b090e;
+  border-left: 2px solid #3d3242;
+}
+::-webkit-scrollbar-thumb {
+  background: #8a6a3b;
+  border: 2px solid #0b090e;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #e8b84a;
 }

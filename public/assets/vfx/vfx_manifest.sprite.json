@@ -1,0 +1,314 @@
+{
+  "format": "cosprite-vfx-sheet-v1",
+  "generatedBy": "scripts/generate-vfx-sprites.ts",
+  "sprites": {
+    "vfx_projectile_orb": {
+      "id": "vfx_projectile_orb",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frameCount": 6,
+      "fps": 14,
+      "loop": true,
+      "layers": [
+        "outer_aura",
+        "core_orb",
+        "orbit_sparks"
+      ],
+      "description": "Swirling arcane elemental orb projectile with orbiting pixel sparks.",
+      "file": "/assets/vfx/vfx_projectile_orb.png",
+      "sheetWidth": 192,
+      "sheetHeight": 32
+    },
+    "vfx_impact_burst": {
+      "id": "vfx_impact_burst",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frameCount": 6,
+      "fps": 18,
+      "loop": false,
+      "layers": [
+        "flash_core",
+        "shock_ring",
+        "shard_sparks"
+      ],
+      "description": "High-contrast pixel-art starburst and dispersing elemental shards on hit.",
+      "file": "/assets/vfx/vfx_impact_burst.png",
+      "sheetWidth": 192,
+      "sheetHeight": 32
+    },
+    "vfx_heal_aura": {
+      "id": "vfx_heal_aura",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frameCount": 6,
+      "fps": 10,
+      "loop": false,
+      "layers": [
+        "base_halo",
+        "rising_helix",
+        "candle_glints"
+      ],
+      "description": "Ascending restorative light wisps, base seal halo, and cross sparkles.",
+      "file": "/assets/vfx/vfx_heal_aura.png",
+      "sheetWidth": 192,
+      "sheetHeight": 32
+    },
+    "vfx_aoe_shockwave": {
+      "id": "vfx_aoe_shockwave",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frameCount": 6,
+      "fps": 14,
+      "loop": false,
+      "layers": [
+        "outer_ring",
+        "arcane_runes",
+        "radial_rays"
+      ],
+      "description": "Expanding concentric magic circle with cardinal runes and shockwave rays.",
+      "file": "/assets/vfx/vfx_aoe_shockwave.png",
+      "sheetWidth": 192,
+      "sheetHeight": 32
+    },
+    "vfx_needle_slash": {
+      "id": "vfx_needle_slash",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frameCount": 6,
+      "fps": 22,
+      "loop": false,
+      "layers": [
+        "crescent_arc",
+        "edge_gleam",
+        "stitch_sparks"
+      ],
+      "description": "Sweeping Key-Needle crescent blade arc with luminous thread stitch sparks.",
+      "file": "/assets/vfx/vfx_needle_slash.png",
+      "sheetWidth": 192,
+      "sheetHeight": 32
+    },
+    "vfx_brasa_orbe": {
+      "id": "vfx_brasa_orbe",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frameCount": 6,
+      "fps": 16,
+      "loop": true,
+      "layers": [
+        "flame_crown",
+        "ember_core",
+        "rising_cinders"
+      ],
+      "description": "Orbe Ígneo (Brasa): blazing flame tongues with white-hot ember core and cinders.",
+      "file": "/assets/vfx/vfx_brasa_orbe.png",
+      "sheetWidth": 192,
+      "sheetHeight": 32
+    },
+    "vfx_vela_luz": {
+      "id": "vfx_vela_luz",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frameCount": 6,
+      "fps": 10,
+      "loop": false,
+      "layers": [
+        "lantern_seal",
+        "candle_flame",
+        "wax_sparkles"
+      ],
+      "description": "Luz de Vela (Vela): sanctuary sigil, central teardrop flame, and rising sparkles.",
+      "file": "/assets/vfx/vfx_vela_luz.png",
+      "sheetWidth": 192,
+      "sheetHeight": 32
+    },
+    "vfx_tormenta_pulso": {
+      "id": "vfx_tormenta_pulso",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frameCount": 6,
+      "fps": 16,
+      "loop": false,
+      "layers": [
+        "bell_wave",
+        "zigzag_bolts",
+        "arc_sparks"
+      ],
+      "description": "Pulso de Tormenta (Tormenta): crackling electric shockwave ring with branching lightning bolts.",
+      "file": "/assets/vfx/vfx_tormenta_pulso.png",
+      "sheetWidth": 192,
+      "sheetHeight": 32
+    },
+    "vfx_marea_oleaje": {
+      "id": "vfx_marea_oleaje",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frameCount": 6,
+      "fps": 14,
+      "loop": true,
+      "layers": [
+        "tidal_vortex",
+        "water_crest",
+        "foam_droplets"
+      ],
+      "description": "Gotina de Marea (Marea): swirling tidal spiral crest with orbiting water droplets.",
+      "file": "/assets/vfx/vfx_marea_oleaje.png",
+      "sheetWidth": 192,
+      "sheetHeight": 32
+    },
+    "vfx_raiz_esporas": {
+      "id": "vfx_raiz_esporas",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frameCount": 6,
+      "fps": 12,
+      "loop": true,
+      "layers": [
+        "leaf_whirl",
+        "seed_heart",
+        "floating_spores"
+      ],
+      "description": "Espora de Raíz (Raíz): spinning 3-leaf botanical pod releasing luminous moss spores.",
+      "file": "/assets/vfx/vfx_raiz_esporas.png",
+      "sheetWidth": 192,
+      "sheetHeight": 32
+    },
+    "vfx_escarcha_cristal": {
+      "id": "vfx_escarcha_cristal",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frameCount": 6,
+      "fps": 14,
+      "loop": true,
+      "layers": [
+        "hex_crystal",
+        "frost_chevrons",
+        "ice_glints"
+      ],
+      "description": "Aguja de Escarcha (Escarcha): rotating 6-point ice crystal star with sharp frost barbs.",
+      "file": "/assets/vfx/vfx_escarcha_cristal.png",
+      "sheetWidth": 192,
+      "sheetHeight": 32
+    },
+    "vfx_piedra_monolito": {
+      "id": "vfx_piedra_monolito",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frameCount": 6,
+      "fps": 13,
+      "loop": false,
+      "layers": [
+        "seismic_octagon",
+        "monolith_shards",
+        "gravel_dust"
+      ],
+      "description": "Golpe de Piedra (Piedra): heavy seismic fracture ring with shattering monolith shards.",
+      "file": "/assets/vfx/vfx_piedra_monolito.png",
+      "sheetWidth": 192,
+      "sheetHeight": 32
+    },
+    "vfx_sombra_cuervo": {
+      "id": "vfx_sombra_cuervo",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frameCount": 6,
+      "fps": 15,
+      "loop": true,
+      "layers": [
+        "wing_shadow",
+        "triple_talon",
+        "feather_wisps"
+      ],
+      "description": "Garra de Sombra (Sombra): spectral triple crow-claw arc with drifting shadow feathers.",
+      "file": "/assets/vfx/vfx_sombra_cuervo.png",
+      "sheetWidth": 192,
+      "sheetHeight": 32
+    },
+    "vfx_hilo_corte": {
+      "id": "vfx_hilo_corte",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frameCount": 6,
+      "fps": 16,
+      "loop": true,
+      "layers": [
+        "destiny_thread",
+        "cross_stitch",
+        "needle_gleam"
+      ],
+      "description": "Puntada de Hilo (Hilo): rotating sewing cross-stitch, needle lance, and silk loop.",
+      "file": "/assets/vfx/vfx_hilo_corte.png",
+      "sheetWidth": 192,
+      "sheetHeight": 32
+    },
+    "vfx_explosion_core": {
+      "id": "vfx_explosion_core",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "frameCount": 6,
+      "fps": 18,
+      "loop": false,
+      "layers": [
+        "ignition_flash",
+        "fireball_crown",
+        "blast_spikes",
+        "ember_chunks"
+      ],
+      "description": "Multi-stage pixel-art detonation core: flash star, billowing fireball dome, hollow shock ring, and dispersing embers.",
+      "file": "/assets/vfx/vfx_explosion_core.png",
+      "sheetWidth": 288,
+      "sheetHeight": 48
+    },
+    "vfx_blast_ring": {
+      "id": "vfx_blast_ring",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "frameCount": 6,
+      "fps": 16,
+      "loop": false,
+      "layers": [
+        "outer_wave",
+        "inner_shock",
+        "fracture_rays"
+      ],
+      "description": "Expanding horizontal shockwave ring with double wave front, cardinal arrowheads, and radial fracture spikes.",
+      "file": "/assets/vfx/vfx_blast_ring.png",
+      "sheetWidth": 288,
+      "sheetHeight": 48
+    },
+    "vfx_area_sigil": {
+      "id": "vfx_area_sigil",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "frameCount": 6,
+      "fps": 8,
+      "loop": true,
+      "layers": [
+        "outer_seal",
+        "octagram_star",
+        "orbit_nodes"
+      ],
+      "description": "Persistent arcane area field sigil with rotating rune circle, 8-point compass star, and cardinal diamond nodes.",
+      "file": "/assets/vfx/vfx_area_sigil.png",
+      "sheetWidth": 288,
+      "sheetHeight": 48
+    },
+    "vfx_pillar_eruption": {
+      "id": "vfx_pillar_eruption",
+      "frameWidth": 32,
+      "frameHeight": 64,
+      "frameCount": 6,
+      "fps": 15,
+      "loop": false,
+      "layers": [
+        "ground_flare",
+        "rising_column",
+        "ascending_rings",
+        "crown_sparks"
+      ],
+      "description": "Tall vertical 1:2 elemental geyser eruption column with base flare, ascending shock rings, and apex sparks.",
+      "file": "/assets/vfx/vfx_pillar_eruption.png",
+      "sheetWidth": 192,
+      "sheetHeight": 64
+    }
+  }
+}

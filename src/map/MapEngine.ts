@@ -28,8 +28,8 @@ export class MapEngine {
     this.chunks = new ChunkManager(this.floatingOrigin.worldRoot, {
       masterSeed: this.masterSeed,
       config: { chunkSize: 256, cells: 64, worldSize: this.worldSize },
-      loadRadius: 4,
-      unloadRadius: 6,
+      loadRadius: 3,
+      unloadRadius: 5,
     });
   }
 

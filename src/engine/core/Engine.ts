@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import { Terrain } from '../world/Terrain';
+import { Terrain, TerrainSampler } from '../world/Terrain';
 import { Environment } from '../world/Environment';
-import { MapEngine } from '../../map/MapEngine';
 import { Player } from '../entities/Player';
 import { ThirdPersonCamera } from '../camera/ThirdPersonCamera';
 import { InputManager } from '../input/InputManager';
@@ -17,6 +16,8 @@ import { spriteLoader } from '../assets/SpriteLoader';
 import { ASSET_CATALOG } from '../assets/catalog';
 import { LightingDirector } from '../graphics/LightingDirector';
 import { PostFxPipeline } from '../graphics/PostFx';
+import { ELEMENT_MAP, ElementId, getElementMultiplier } from '../magic/Elements';
+import type { CraftRank } from '../../ui/brand/VellumbraUIKit';
 
 
 export interface EngineStats {
@@ -36,8 +37,23 @@ export interface EngineStats {
   playerLevel: number;
   playerXp: number;
   playerMaxXp: number;
-  targetInfo: { name: string; level: number; hp: number; maxHp: number } | null;
+  activeElement: ElementId;
+  inDungeon: boolean;
+  targetInfo: {
+    name: string;
+    level: number;
+    hp: number;
+    maxHp: number;
+    element: ElementId;
+    rank: CraftRank;
+  } | null;
   quests: QuestRuntimeState[];
+}
+
+export interface EngineLoadingState {
+  progress: number;
+  status: string;
+  isComplete: boolean;
 }
 
 /**
@@ -51,17 +67,16 @@ export class Engine {
   public camera: THREE.PerspectiveCamera;
   public renderer: THREE.WebGLRenderer;
 
-  public terrain: any;
+  public terrain: Terrain;
   public environment: Environment;
-  public map: MapEngine;
-  public player!: Player;
+  public player: Player;
   public tpCamera: ThirdPersonCamera;
   public input: InputManager;
-  public regionManager?: RegionManager;
+  public regionManager: RegionManager;
   public magicSystem: MagicSystem;
   public questSystem: QuestSystem;
 
-  public npc!: NPC;
+  public npc: NPC;
   public enemies: Enemy[] = [];
   public dungeon: Dungeon;
   public inDungeon: boolean = false;
@@ -72,21 +87,29 @@ export class Engine {
   public onDialogueChange?: (dialogue: NPCDialogue | null) => void;
   public onStatsUpdate?: (stats: EngineStats) => void;
   public onSpellCastMessage?: (msg: string) => void;
+  public onLoadingProgress?: (state: EngineLoadingState) => void;
+  public onMaterialDrop?: (materialId: string, amount: number, label: string) => void;
 
   private clock = new THREE.Clock();
   private animationFrameId: number | null = null;
   private isDestroyed = false;
   private totalTime = 0;
-  private currentBiomeId: string | null = null;
-  private benchMode = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('bench');
   private overworldPortalMesh?: THREE.Mesh;
   private overworldPortalLight?: THREE.PointLight;
   private postFx?: PostFxPipeline;
 
-  // FPS tracking
+  // FPS & Benchmark tracking (?bench)
   private frameCount = 0;
   private fpsTimer = 0;
   private currentFps = 60;
+  private benchEnabled =
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('bench');
+  private benchTimer = 0;
+  private dungeonTerrain: TerrainSampler = { getHeightAt: () => 0 };
+
+  public getPlayer(): Player {
+    return this.player;
+  }
 
   constructor(container: HTMLElement) {
     this.container = container;
@@ -126,29 +149,19 @@ export class Engine {
     // so external PNGs download in parallel while the scene builds synchronously.
     void spriteLoader.preloadAssets(Object.keys(ASSET_CATALOG));
 
-    // Legacy RegionManager retained only for compatibility/tests; not used in runtime.
+    this.regionManager = new RegionManager(133742, 70);
+    this.terrain = new Terrain(140, 70);
+    this.scene.add(this.terrain.mesh);
 
-    // New map engine (finite, chunked, deterministic)
-    this.map = new MapEngine({ scene: this.scene, masterSeed: 133742, worldSize: 8192 });
-    const worldRoot = this.map.floatingOrigin.worldRoot as any;
-    // Terrain adapter for legacy entities/APIs
-    this.terrain = {
-      getHeightAt: (x: number, z: number) => this.map.getHeightAt(x, z),
-      calculateHeight: (x: number, z: number) => this.map.getHeightAt(x, z),
-      setBiomeGroundColor: () => {},
-      mesh: new THREE.Mesh(),
-      size: 8192,
-    };
+    this.environment = new Environment(this.scene, this.terrain);
 
-    this.environment = new Environment(worldRoot, this.terrain);
-
-    // 5.2 Atmospheric particles
-    this.particles = new EnvironmentParticles(worldRoot);
+    // 5.2 Atmospheric particles (fireflies, campfire embers, soul wisps)
+    this.particles = new EnvironmentParticles(this.scene);
 
     // 5.5 Dungeon Construction
-    this.dungeon = new Dungeon(worldRoot, this.terrain);
+    this.dungeon = new Dungeon(this.scene, this.terrain);
 
-    // Overworld Portal
+    // Overworld Portal to Dungeon with rotating arcane seal & soul glow
     const portalTex = packTextureLoader.getSubTexture('esoteric_arcane_seal');
     const portalGeo = new THREE.CircleGeometry(1.6, 24);
     portalGeo.rotateX(-Math.PI / 2);
@@ -162,21 +175,62 @@ export class Engine {
       roughness: 0.3,
     });
     this.overworldPortalMesh = new THREE.Mesh(portalGeo, portalMat);
-    const portalY = this.map.getHeightAt(6, 6) + 0.08;
+    const portalY = this.terrain.calculateHeight(6, 6) + 0.08;
     this.overworldPortalMesh.position.set(6, portalY, 6);
-    worldRoot.add(this.overworldPortalMesh);
+    this.scene.add(this.overworldPortalMesh);
 
     this.overworldPortalLight = new THREE.PointLight(0x9b6bff, 1.8, 8);
     this.overworldPortalLight.position.set(6, portalY + 0.8, 6);
-    worldRoot.add(this.overworldPortalLight);
+    this.scene.add(this.overworldPortalLight);
     this.environment.obstacles.push({ x: 6, z: 6, radius: 1.0 });
 
     // 6. Magic System & Quest System
     this.magicSystem = new MagicSystem(this.scene);
+    this.magicSystem.vfx.onImpactShake = (intensity) => {
+      if (!this.player.reduceFlashes) {
+        this.tpCamera.addShake(intensity);
+      }
+    };
+    this.magicSystem.onHitFeedback = (msg) => {
+      if (this.onSpellCastMessage) this.onSpellCastMessage(msg);
+    };
     this.questSystem = new QuestSystem();
     this.questSystem.onQuestNotification = (msg) => {
       if (this.onSpellCastMessage) this.onSpellCastMessage(msg);
     };
+
+    // 7. Player construction
+    this.player = new Player(this.scene, 0, 0, this.terrain);
+
+    // 8. 3D Articulated NPC (Rhogar) near the path
+    this.npc = new NPC(this.scene, 2.5, 2.5, this.terrain);
+    this.environment.obstacles.push({ x: 2.5, z: 2.5, radius: 0.8 });
+
+    // 9. 3D Articulated Enemies with SoulDolls elements
+    this.enemies.push(
+      new Enemy(this.scene, 14, -8, this.terrain, {
+        name: 'Brotín de Musgo',
+        element: 'raiz',
+        rank: 'C',
+        level: 2,
+      })
+    );
+    this.enemies.push(
+      new Enemy(this.scene, -6, 16, this.terrain, {
+        name: 'Ascuita Errante',
+        element: 'brasa',
+        rank: 'B',
+        level: 3,
+      })
+    );
+    this.enemies.push(
+      new Enemy(this.scene, 10, 16, this.terrain, {
+        name: 'Piedrito de Tumba',
+        element: 'piedra',
+        rank: 'B',
+        level: 3,
+      })
+    );
 
     // 10. Input binding
     this.input = new InputManager();
@@ -185,25 +239,112 @@ export class Engine {
     this.input.onAttack = () => this.handlePlayerAttack();
     this.input.onDodge = () => {
       const moveDir = new THREE.Vector3(this.input.moveVector.x, 0, this.input.moveVector.y);
-      this.player?.triggerDodge(moveDir);
+      this.player.triggerDodge(moveDir);
     };
     this.input.onAction = () => this.handlePlayerAction();
 
     window.addEventListener('resize', this.onWindowResize);
 
-    // Preload sprites, then build player/entities and start loop
-    void spriteLoader.preloadAssets(Object.keys(ASSET_CATALOG)).then(() => {
-      this.player = new Player(worldRoot, 0, 0, this.terrain);
-      this.npc = new NPC(worldRoot, 2.5, 2.5, this.terrain);
-      this.environment.obstacles.push({ x: 2.5, z: 2.5, radius: 0.8 });
-      this.enemies.push(new Enemy(worldRoot, 14, -8, this.terrain));
-      this.enemies.push(new Enemy(worldRoot, -6, 16, this.terrain));
-      this.startLoop();
+    // Start 60fps render loop
+    this.startLoop();
+
+    // Trigger asset preload & loading lifecycle on next microtask so listeners can bind
+    queueMicrotask(() => {
+      void this.runLoadingLifecycle();
     });
+  }
+
+  private async runLoadingLifecycle(): Promise<void> {
+    const notify = (progress: number, status: string, isComplete = false) => {
+      if (this.onLoadingProgress) {
+        this.onLoadingProgress({ progress, status, isComplete });
+      }
+    };
+
+    notify(12, 'Conectando con el Umbral de Vellumbra...');
+
+    // Phase 1: Preload sprite assets from catalog
+    const catalogKeys = Object.keys(ASSET_CATALOG);
+    let loadedSprites = 0;
+    await Promise.all(
+      catalogKeys.map(async (key) => {
+        try {
+          const def = ASSET_CATALOG[key];
+          if (def) await spriteLoader.loadSprite(def);
+        } catch (e) {
+          console.warn('[Engine] Warning preloading sprite:', key, e);
+        }
+        loadedSprites++;
+        const pct = 12 + Math.round((loadedSprites / catalogKeys.length) * 38);
+        notify(pct, `Invocando sprites de Vellumbra (${loadedSprites}/${catalogKeys.length})...`);
+      })
+    );
+
+    notify(52, 'Sincronizando atlas del taller y la cripta...');
+
+    // Phase 2: Preload pack images
+    const packFiles = [
+      'Vegetation.webp',
+      'Walls.webp',
+      'Roofs.webp',
+      'Dungeon_Tiles.webp',
+      'Dungeon_Props.webp',
+      'Props.webp',
+      'Rocks.webp',
+      'Farm.webp',
+      'Size_03.webp',
+      'Size_02.webp',
+      'Size_04.webp',
+      'Esoteric.webp',
+    ];
+
+    let loadedPack = 0;
+    await Promise.all(
+      packFiles.map(async (file) => {
+        try {
+          await packTextureLoader.loadBaseImage(file);
+        } catch (e) {
+          console.warn('[Engine] Warning preloading pack image:', file, e);
+        }
+        loadedPack++;
+        const pct = 52 + Math.round((loadedPack / packFiles.length) * 32);
+        notify(pct, `Tejiendo mapas de la Cripta (${loadedPack}/${packFiles.length})...`);
+      })
+    );
+
+    // Phase 3: GPU Shader warmup
+    notify(88, 'Encendiendo las velas del umbral...');
+    if (this.renderer && this.scene && this.camera) {
+      try {
+        this.renderer.compile(this.scene, this.camera);
+      } catch (err) {
+        console.warn('[Engine] Shader warmup note:', err);
+      }
+    }
+
+    notify(96, 'Cosiendo el alma a su porcelana...');
+
+    // Smooth polish pause
+    await new Promise((res) => setTimeout(res, 280));
+
+    notify(100, '¡El alma ha despertado en Vellumbra!', true);
   }
 
   public handlePlayerAttack() {
     this.player.triggerAttack();
+    this.magicSystem.vfx.spawnNeedleSlash(
+      this.player.position,
+      this.player.rotationY,
+      this.player.activeElement,
+      2.35
+    );
+
+    const dropPool: Array<[string, string]> = [
+      ['hilo_seda', 'Hilo de Seda Lunar'],
+      ['porcelana', 'Porcelana Pálida'],
+      ['cera_vela', 'Cera de Vela'],
+      ['encaje_sombrio', 'Encaje Sombrío'],
+    ];
 
     // Check hit against 3D enemies in range
     const attackRange = 2.8;
@@ -211,29 +352,76 @@ export class Engine {
       if (enemy.isDead) return;
       const dist = Math.hypot(this.player.position.x - enemy.position.x, this.player.position.z - enemy.position.z);
       if (dist <= attackRange) {
-        const defeated = enemy.takeDamage(this.player.attackPower);
+        const mult = getElementMultiplier(this.player.activeElement, enemy.element);
+        const dmg = Math.max(1, Math.round(this.player.attackPower * mult));
+        const defeated = enemy.takeDamage(dmg);
+        this.magicSystem.vfx.spawnImpactBurst(
+          enemy.position,
+          this.player.activeElement,
+          mult === 2 ? 2.15 : 1.55
+        );
+        if (this.onSpellCastMessage && mult !== 1) {
+          this.onSpellCastMessage(
+            mult === 2
+              ? `${ELEMENT_MAP[this.player.activeElement].name} → ${ELEMENT_MAP[enemy.element].name}: ¡Eficaz ×2 (${dmg})!`
+              : `${ELEMENT_MAP[this.player.activeElement].name} → ${ELEMENT_MAP[enemy.element].name}: ×½ (${dmg})`
+          );
+        }
         if (defeated) {
-          // (legacy region tracking removed)
+          this.magicSystem.vfx.spawnExplosion(enemy.position, enemy.element, {
+            scale: 2.25,
+            intensity: 'mega',
+          });
+          const cur = this.regionManager.getCurrentRegion();
+          this.regionManager.markRegionModified(cur.coord.rx, cur.coord.rz, {
+            [`enemy_${idx}_defeated`]: true,
+          });
 
-          // Update Quest Objective for defeating enemies
           this.questSystem.updateObjective('defeat_enemies', 1);
-
-          // Grant XP
           this.grantXp(35);
+
+          const [matId, matLabel] = dropPool[idx % dropPool.length];
+          if (this.onMaterialDrop) {
+            this.onMaterialDrop(matId, 2, matLabel);
+          }
         }
       }
     });
 
     // Check hit against Crypt Guardian Boss if inside dungeon
     if (this.inDungeon && this.dungeon && this.dungeon.boss && !this.dungeon.boss.isDead) {
-      const bossDist = Math.hypot(this.player.position.x - this.dungeon.boss.position.x, this.player.position.z - this.dungeon.boss.position.z);
+      const boss = this.dungeon.boss;
+      const bossDist = Math.hypot(this.player.position.x - boss.position.x, this.player.position.z - boss.position.z);
       if (bossDist <= attackRange) {
-        const bossDefeated = this.dungeon.boss.takeDamage(this.player.attackPower);
+        const prevPhase = boss.phase;
+        const mult = getElementMultiplier(this.player.activeElement, boss.element);
+        const dmg = Math.max(1, Math.round(this.player.attackPower * mult));
+        const bossDefeated = boss.takeDamage(dmg);
+        this.magicSystem.vfx.spawnImpactBurst(
+          boss.position,
+          this.player.activeElement,
+          mult === 2 ? 2.3 : 1.8
+        );
+        if (boss.phase === 2 && prevPhase === 1 && !bossDefeated) {
+          this.magicSystem.vfx.spawnExplosion(boss.position, 'sombra', {
+            scale: 3.1,
+            intensity: 'boss',
+            accentSprite: 'vfx_sombra_cuervo',
+          });
+        }
         if (bossDefeated) {
+          this.magicSystem.vfx.spawnExplosion(boss.position, this.player.activeElement, {
+            scale: 3.5,
+            intensity: 'boss',
+            accentSprite: 'vfx_explosion_core',
+          });
           this.questSystem.updateObjective('defeat_boss', 1);
           this.grantXp(300);
+          if (this.onMaterialDrop) {
+            this.onMaterialDrop('encaje_sombrio', 3, 'Encaje Sombrío');
+          }
           if (this.onSpellCastMessage) {
-            this.onSpellCastMessage('¡Has derrotado al Guardián Espectral! El guardián protegió un alma atrapada en el cristal espectral.');
+            this.onSpellCastMessage('Has derrotado a Cuervánima. El alma atrapada vuelve al Taller.');
           }
         }
       }
@@ -246,12 +434,13 @@ export class Engine {
       this.player.level++;
       this.player.xp = 0;
       this.player.maxXp = Math.floor(this.player.maxXp * 1.5);
+      this.player.baseMaxHp += 20;
       this.player.maxHp += 20;
       this.player.hp = this.player.maxHp;
       this.player.maxMana += 15;
       this.player.mana = this.player.maxMana;
       if (this.onSpellCastMessage) {
-        this.onSpellCastMessage(`¡Has subido al Nivel ${this.player.level}!`);
+        this.onSpellCastMessage(`Subiste al Nivel ${this.player.level} en Vellumbra`);
       }
     }
   }
@@ -261,11 +450,16 @@ export class Engine {
     if (!spell) return;
 
     if (this.player.mana < spell.manaCost) {
-      if (this.onSpellCastMessage) this.onSpellCastMessage('¡Maná insuficiente para lanzar el hechizo!');
+      if (this.onSpellCastMessage) this.onSpellCastMessage('Maná insuficiente para lanzar el hechizo.');
       return;
     }
 
-    const res = this.magicSystem.castSpell(spellId, this.player, this.enemies);
+    const res = this.magicSystem.castSpell(
+      spellId,
+      this.player,
+      this.enemies,
+      this.inDungeon ? this.dungeon.boss : undefined
+    );
     if (res.success) {
       this.player.consumeMana(res.manaCost);
       if (this.onSpellCastMessage) this.onSpellCastMessage(res.message);
@@ -280,10 +474,10 @@ export class Engine {
     if (!this.inDungeon && distToPortal <= 2.0) {
       this.inDungeon = true;
       this.dungeon.setVisible(true);
-      this.map.chunks.setVisible(false);
+      this.terrain.mesh.visible = false;
       this.environment.group.visible = false;
       this.npc.mesh.visible = false;
-      this.player.position.copy(this.dungeon.entrancePosition);
+      this.player.position.set(this.dungeon.entrancePosition.x, 0, this.dungeon.entrancePosition.z);
       this.scene.fog = new THREE.FogExp2(0x111122, 0.04);
       this.scene.background = new THREE.Color(0x111122);
       this.questSystem.updateObjective('explore_dungeon', 1);
@@ -298,12 +492,12 @@ export class Engine {
     if (this.inDungeon && distToExit <= 2.5) {
       this.inDungeon = false;
       this.dungeon.setVisible(false);
-      this.map.chunks.setVisible(true);
+      this.terrain.mesh.visible = true;
       this.environment.group.visible = true;
       this.npc.mesh.visible = true;
       this.player.position.set(6, this.terrain.calculateHeight(6, 6), 8);
-      const { biomeId } = this.map.update(6, 8);
-      const biomeDef = this.map.biomeField.getBiomeDef(biomeId);
+      const currentRegion = this.regionManager.getCurrentRegion();
+      const biomeDef = BIOME_DEFINITIONS[currentRegion.biome];
       this.scene.fog = new THREE.FogExp2(biomeDef.fogColor, biomeDef.fogDensity);
       this.scene.background = new THREE.Color(biomeDef.fogColor);
       if (this.onSpellCastMessage) {
@@ -313,7 +507,7 @@ export class Engine {
     }
 
     if (this.npc.isNearPlayer(this.player.position)) {
-      // (legacy region tracking removed)
+      this.regionManager.markRegionModified(0, 0, { npc_talked: true });
 
       // Update talk objective
       this.questSystem.updateObjective('talk_to_npc', 1, 'npc_elder_rhogar');
@@ -370,21 +564,27 @@ export class Engine {
         this.tpCamera.rotate(yaw, pitch);
       }
 
-      // 3. Update Player
+      // 3. Update Player against active surface & obstacles
+      const activeTerrain: TerrainSampler = this.inDungeon ? this.dungeonTerrain : this.terrain;
       const obstacles = this.inDungeon ? this.dungeon.obstacles : this.environment.obstacles;
       this.player.update(
         dt,
         this.input.moveVector,
         this.tpCamera.yaw,
-        this.terrain,
+        activeTerrain,
         obstacles
       );
+      if (!this.inDungeon) {
+        const halfBound = this.terrain.size * 0.48;
+        this.player.position.x = Math.max(-halfBound, Math.min(halfBound, this.player.position.x));
+        this.player.position.z = Math.max(-halfBound, Math.min(halfBound, this.player.position.z));
+      }
 
       // 3.5 Update Dungeon if inside
       if (this.inDungeon) {
         this.dungeon.update(dt);
         if (this.dungeon.boss && !this.dungeon.boss.isDead) {
-          this.dungeon.boss.update(dt, this.player.position, this.terrain, this.tpCamera.yaw);
+          this.dungeon.boss.update(dt, this.player.position, activeTerrain, this.tpCamera.yaw);
           const distToBoss = Math.hypot(this.player.position.x - this.dungeon.boss.position.x, this.player.position.z - this.dungeon.boss.position.z);
           if (distToBoss <= 2.5) {
             const died = this.player.takeDamage(this.dungeon.boss.attackPower * dt * 2.0);
@@ -395,8 +595,15 @@ export class Engine {
         }
       }
 
-      // 4. Update Magic System (projectiles & cooldowns)
-      this.magicSystem.update(dt, this.player, this.enemies, this.terrain);
+      // 4. Update Magic System (projectiles, animated VFX & cooldowns)
+      this.magicSystem.update(
+        dt,
+        this.player,
+        this.enemies,
+        activeTerrain,
+        this.inDungeon ? this.dungeon.boss : undefined,
+        this.tpCamera.yaw
+      );
 
       // 5. Update NPC
       this.npc.update(dt, this.player.position, this.tpCamera.yaw, this.questSystem);
@@ -406,7 +613,7 @@ export class Engine {
       let minEnemyDist = 999;
 
       this.enemies.forEach((enemy) => {
-        enemy.update(dt, this.player.position, this.terrain, this.tpCamera.yaw);
+        enemy.update(dt, this.player.position, this.terrain, this.tpCamera.yaw, this.environment.obstacles);
         if (!enemy.isDead) {
           const dist = Math.hypot(this.player.position.x - enemy.position.x, this.player.position.z - enemy.position.z);
           if (dist < minEnemyDist) {
@@ -439,32 +646,51 @@ export class Engine {
       this.environment.update(this.tpCamera.yaw, dt, this.totalTime);
 
       // 8. Update Camera tracking
-      this.tpCamera.update(dt, this.player.position, this.terrain);
+      this.tpCamera.update(dt, this.player.position, activeTerrain);
 
       // 9. Stats update callback to React HUD
       if (this.onStatsUpdate) {
         const livingEnemies = this.enemies.filter((e) => !e.isDead).length;
-        const { biomeId, biomeName } = this.map.update(this.player.position.x, this.player.position.z);
-        const biomeDef = this.map.biomeField.getBiomeDef(biomeId);
-        const rx = Math.floor(this.player.position.x / 256);
-        const rz = Math.floor(this.player.position.z / 256);
+        const { changed } = this.regionManager.updatePlayerPosition(
+          this.player.position.x,
+          this.player.position.z
+        );
+        const currentRegion = this.regionManager.getCurrentRegion();
+        const biomeDef = BIOME_DEFINITIONS[currentRegion.biome];
 
-        if (biomeId !== this.currentBiomeId) {
+        if (changed) {
           this.scene.fog = new THREE.FogExp2(biomeDef.fogColor, biomeDef.fogDensity);
           this.scene.background = new THREE.Color(biomeDef.fogColor);
-          this.terrain.setBiomeGroundColor(biomeDef.baseColor);
-          this.currentBiomeId = biomeId;
+          this.terrain.setBiomeGroundColor(biomeDef.groundColor);
         }
 
         // Update explore region objective
-        this.questSystem.updateObjective('explore_region', 1, `${rx},${rz}`);
+        this.questSystem.updateObjective('explore_region', 1, `${currentRegion.coord.rx},${currentRegion.coord.rz}`);
 
-        const targetInfo = nearestEnemy && minEnemyDist <= 12 ? {
-          name: (nearestEnemy as Enemy).name,
-          level: (nearestEnemy as Enemy).level,
-          hp: (nearestEnemy as Enemy).hp,
-          maxHp: (nearestEnemy as Enemy).maxHp,
-        } : null;
+        const bossTarget =
+          this.inDungeon && this.dungeon.boss && !this.dungeon.boss.isDead
+            ? {
+                name: this.dungeon.boss.name,
+                level: this.dungeon.boss.level,
+                hp: Math.round(this.dungeon.boss.hp),
+                maxHp: this.dungeon.boss.maxHp,
+                element: this.dungeon.boss.element,
+                rank: this.dungeon.boss.rank,
+              }
+            : null;
+
+        const targetInfo =
+          bossTarget ||
+          (nearestEnemy && minEnemyDist <= 12
+            ? {
+                name: (nearestEnemy as Enemy).name,
+                level: (nearestEnemy as Enemy).level,
+                hp: Math.round((nearestEnemy as Enemy).hp),
+                maxHp: (nearestEnemy as Enemy).maxHp,
+                element: (nearestEnemy as Enemy).element,
+                rank: (nearestEnemy as Enemy).rank,
+              }
+            : null);
 
         this.onStatsUpdate({
           fps: this.currentFps,
@@ -477,9 +703,9 @@ export class Engine {
           isMoving: this.player.isMoving,
           nearNpc: this.npc.isNearPlayer(this.player.position),
           enemyCount: livingEnemies,
-          regionName: `${biomeName} [${rx}, ${rz}]`,
-          regionCoord: { rx, rz },
-          biomeName: biomeName,
+          regionName: `${biomeDef.name} [${currentRegion.coord.rx}, ${currentRegion.coord.rz}]`,
+          regionCoord: currentRegion.coord,
+          biomeName: biomeDef.name,
           playerHp: Math.round(this.player.hp),
           playerMaxHp: this.player.maxHp,
           playerMana: Math.round(this.player.mana),
@@ -487,15 +713,11 @@ export class Engine {
           playerLevel: this.player.level,
           playerXp: this.player.xp,
           playerMaxXp: this.player.maxXp,
+          activeElement: this.player.activeElement,
+          inDungeon: this.inDungeon,
           targetInfo,
           quests: this.questSystem.getAllQuests(),
         });
-      }
-
-      // 10. Benchmark logging (optional: ?bench in URL)
-      if (this.benchMode && this.frameCount % 120 === 0) {
-        // eslint-disable-next-line no-console
-        console.log('[bench] fps=', this.currentFps, 'drawCalls=', this.renderer.info.render.calls, 'chunks=', this.map.chunks.getLoadedCount());
       }
 
       // 10. Lighting follow + Post-processed render
@@ -504,6 +726,19 @@ export class Engine {
         this.postFx.render(dt);
       } else {
         this.renderer.render(this.scene, this.camera);
+      }
+
+      if (this.benchEnabled) {
+        this.benchTimer += dt;
+        if (this.benchTimer >= 2.0) {
+          this.benchTimer = 0;
+          const calls = this.renderer.info.render.calls;
+          const tris = this.renderer.info.render.triangles;
+          const activeMeshes = this.inDungeon ? this.dungeon.rooms.length : 1;
+          console.log(
+            `[bench] fps=${this.currentFps} drawCalls=${calls} triangles=${tris} chunks=${activeMeshes}`
+          );
+        }
       }
 
       this.animationFrameId = requestAnimationFrame(loop);

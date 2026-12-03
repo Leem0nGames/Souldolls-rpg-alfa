@@ -23,7 +23,7 @@ export class NPC {
   public mesh: THREE.Group;
   public position: THREE.Vector3;
   public name = 'Rhogar, Guardián del Umbral';
-  public title = 'Sabio de Luminati';
+  public title = 'Sabio de Vellumbra';
 
   private billboard: BillboardCharacter;
   private runeMesh: THREE.Mesh;
@@ -43,6 +43,10 @@ export class NPC {
     const npcNorm = spriteLoader.getNormalMap('npc_elder_rhogar');
     this.billboard = new BillboardCharacter(npcTex, def.scale.width, def.scale.height, { ...def.animation, anchor: def.anchor, material: def.material }, npcNorm);
     this.mesh.add(this.billboard.mesh);
+
+    spriteLoader.onAssetLoaded('npc_elder_rhogar', () => {
+      this.billboard.updateTexture(spriteLoader.getTexture('npc_elder_rhogar'));
+    });
 
     // 2. 3D Floating Quest Rune (Rotates and bobs in 3D space above sprite)
     const runeGeo = new THREE.OctahedronGeometry(0.24, 0);
@@ -65,7 +69,7 @@ export class NPC {
     const completed = quests.find((q) => q.status === 'completed');
     const active = quests.find((q) => q.status === 'active');
 
-    let text = 'Bienvenido a las tierras de Luminati, aventurero. Explora con cuidado y mantente firme ante las amenazas.';
+    let text = 'Las velas de Vellumbra aún resisten la bruma, aprendiz. Mantén firme el hilo de tu alma.';
     if (completed) {
       text = `¡Has cumplido con la misión "${completed.title}"! Vuelve a hablar conmigo para reclamar tu recompensa.`;
     } else if (available) {

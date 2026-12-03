@@ -6,6 +6,7 @@ export interface BillboardPropConfig {
   height?: number;
   type?: 'cylindrical' | 'crossed';
   castShadow?: boolean;
+  groundSink?: number;
 }
 
 /**
@@ -23,10 +24,11 @@ export class BillboardProp {
 
     const width = config.width ?? 0.8;
     const height = config.height ?? 0.8;
+    const groundSink = config.groundSink ?? Math.min(0.25, height * 0.04);
 
-    // Plane geometry with anchor at ground base (y = 0)
+    // Plane geometry with anchor slightly embedded into ground to eliminate floating
     const planeGeo = new THREE.PlaneGeometry(width, height);
-    planeGeo.translate(0, height / 2, 0);
+    planeGeo.translate(0, height / 2 - groundSink, 0);
 
     this.material = new THREE.MeshStandardMaterial({
       map: config.texture,
@@ -67,6 +69,11 @@ export class BillboardProp {
     if (this.type === 'cylindrical') {
       this.mesh.rotation.y = cameraYaw;
     }
+  }
+
+  public updateTexture(newTexture: THREE.Texture) {
+    this.material.map = newTexture;
+    this.material.needsUpdate = true;
   }
 
   public dispose() {

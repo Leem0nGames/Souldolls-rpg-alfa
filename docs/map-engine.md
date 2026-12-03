@@ -112,4 +112,6 @@ src/map/
 
 ## 15. Trade-offs log
 
-- (add entries as decisions are made)
+- `loadRadius = 3` / `unloadRadius = 5` (49 chunks = 768 m–1,280 m view radius) chosen over `4 / 6` (81 chunks) so worst-case draw calls stay under the 200 budget (~172 worst-case, ~55 inside frustum) while still exceeding the 500 m camera far plane.
+- `TerrainSampler` interface unifies `Terrain`, flat `Dungeon` floor (`y = 0`), and `Heightfield.getHeightAt(x,z)` without breaking `test_qa_suite.ts`.
+- Unused legacy `src/game/engine.ts` (`GameEngine`) and old UI modals removed after Brand Bible migration.

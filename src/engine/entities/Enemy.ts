@@ -1,20 +1,25 @@
 import * as THREE from 'three';
-import { Terrain } from '../world/Terrain';
+import { TerrainSampler } from '../world/Terrain';
+import { WorldObstacle } from '../world/Environment';
 import { BillboardCharacter } from '../graphics/BillboardCharacter';
 import { spriteLoader } from '../assets/SpriteLoader';
 import { ASSET_CATALOG } from '../assets/catalog';
 import { PALETTE } from '../graphics/Palette';
+import { ElementId } from '../magic/Elements';
+import type { CraftRank } from '../../ui/brand/VellumbraUIKit';
 
 /**
- * Enemy represents a 2.5D pixel-art creature (Forest Slime) in the 3D world.
+ * Enemy represents a 2.5D pixel-art creature in the 3D world.
  * Utilizes a 4-direction billboard spritesheet, floating 3D health bar,
- * proximity chase AI, and hit reaction flashes.
+ * proximity chase AI, elemental affinity, and hit reaction flashes.
  */
 export class Enemy {
   public mesh: THREE.Group;
   public position: THREE.Vector3;
-  public name = 'Slime Esmeralda';
+  public name = 'Brotín de Musgo';
   public level = 2;
+  public element: ElementId = 'raiz';
+  public rank: CraftRank = 'C';
   public hp = 100;
   public maxHp = 100;
   public attackPower = 12;
@@ -26,8 +31,18 @@ export class Enemy {
   private attackCooldown = 0;
   private facingAngle = 0;
 
-  constructor(scene: THREE.Scene, startX: number, startZ: number, terrain: Terrain) {
+  constructor(
+    scene: THREE.Scene,
+    startX: number,
+    startZ: number,
+    terrain: TerrainSampler,
+    options?: { name?: string; element?: ElementId; rank?: CraftRank; level?: number }
+  ) {
     this.mesh = new THREE.Group();
+    if (options?.name) this.name = options.name;
+    if (options?.element) this.element = options.element;
+    if (options?.rank) this.rank = options.rank;
+    if (options?.level) this.level = options.level;
     const groundY = terrain.getHeightAt(startX, startZ);
     this.position = new THREE.Vector3(startX, groundY, startZ);
     this.mesh.position.copy(this.position);
@@ -38,6 +53,10 @@ export class Enemy {
     const enemyNorm = spriteLoader.getNormalMap('slime_forest');
     this.billboard = new BillboardCharacter(enemyTex, def.scale.width, def.scale.height, { ...def.animation, anchor: def.anchor, material: def.material }, enemyNorm);
     this.mesh.add(this.billboard.mesh);
+
+    spriteLoader.onAssetLoaded('slime_forest', () => {
+      this.billboard.updateTexture(spriteLoader.getTexture('slime_forest'));
+    });
 
     // 2. 3D HP Bar floating above sprite
     this.hpBarGroup = new THREE.Group();
@@ -76,7 +95,13 @@ export class Enemy {
     return false;
   }
 
-  public update(dt: number, playerPos: THREE.Vector3, terrain: Terrain, cameraYaw = 0) {
+  public update(
+    dt: number,
+    playerPos: THREE.Vector3,
+    terrain: TerrainSampler,
+    cameraYaw = 0,
+    obstacles: WorldObstacle[] = []
+  ) {
     if (this.isDead) {
       // Sinks smoothly into ground
       if (this.mesh.position.y > this.position.y - 1.2) {
@@ -95,8 +120,16 @@ export class Enemy {
       this.facingAngle = Math.atan2(playerPos.x - this.position.x, playerPos.z - this.position.z);
 
       const speed = 2.4;
-      this.position.x += Math.sin(this.facingAngle) * speed * dt;
-      this.position.z += Math.cos(this.facingAngle) * speed * dt;
+      const nextX = this.position.x + Math.sin(this.facingAngle) * speed * dt;
+      const nextZ = this.position.z + Math.cos(this.facingAngle) * speed * dt;
+      if (!this.hitsObstacle(nextX, nextZ, obstacles)) {
+        this.position.x = nextX;
+        this.position.z = nextZ;
+      } else if (!this.hitsObstacle(nextX, this.position.z, obstacles)) {
+        this.position.x = nextX;
+      } else if (!this.hitsObstacle(this.position.x, nextZ, obstacles)) {
+        this.position.z = nextZ;
+      }
     } else if (distToPlayer <= 1.4) {
       // Attack punch / bite
       this.attackCooldown -= dt;
@@ -118,6 +151,17 @@ export class Enemy {
 
     // Update Billboard sprite animation and camera-relative direction
     this.billboard.update(dt, isMoving, this.facingAngle, cameraYaw);
+  }
+
+  private hitsObstacle(x: number, z: number, obstacles: WorldObstacle[]): boolean {
+    const r = 0.55;
+    for (const obs of obstacles) {
+      const dx = x - obs.x;
+      const dz = z - obs.z;
+      const minDist = r + obs.radius;
+      if (dx * dx + dz * dz < minDist * minDist) return true;
+    }
+    return false;
   }
 
   public dispose() {

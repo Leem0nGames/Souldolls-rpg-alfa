@@ -6,6 +6,7 @@ export interface InstancedBillboardConfig {
   height?: number;
   castShadow?: boolean;
   receiveShadow?: boolean;
+  groundSink?: number;
 }
 
 /**
@@ -35,13 +36,14 @@ export class InstancedBillboard {
   constructor(config: InstancedBillboardConfig, instanceCount = 0) {
     const width = config.width ?? 0.8;
     const height = config.height ?? 0.8;
+    const groundSink = config.groundSink ?? 0;
     this.width = width;
     this.height = height;
     this.castShadow = config.castShadow ?? true;
     this.receiveShadow = config.receiveShadow ?? true;
 
     const geometry = new THREE.PlaneGeometry(width, height);
-    geometry.translate(0, height / 2, 0);
+    geometry.translate(0, height / 2 - groundSink, 0);
 
     const capacity = Math.max(1, instanceCount);
     this.mesh = new THREE.InstancedMesh(

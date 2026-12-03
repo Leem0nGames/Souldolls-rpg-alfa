@@ -34,8 +34,141 @@ export class Environment {
     this.group = new THREE.Group();
     scene.add(this.group);
 
-    // Fixed structures disabled: world is now procedural (chunks + instanced vegetation).
-    // Keep group for compatibility; obstacles remain empty.
+    // 1. User custom tree art (Arbol03) & flora (mushrooms, wildflowers)
+    this.spawnUserTreesAndFlora(terrain);
+
+    // 2. Multi-tier billboard forest from graphic pack
+    this.spawnTreesBillboard(terrain, 45);
+
+    // 3. Shrubbery & natural billboard rocks
+    this.spawnBushesBillboard(terrain, 30);
+    this.spawnRocksBillboard(terrain, 20);
+
+    // 4. Cobblestone pathways
+    this.spawnCobblestonePaths(terrain);
+
+    // 5. Rural hub (mansion, cottages, trees, flora)
+    this.spawnRuralHub(terrain);
+  }
+
+  /**
+   * Spawns user's custom tree art (Arbol03) and authentic forest trees (Size_04 and Size_03)
+   * firmly grounded into terrain to eliminate any floating gap.
+   */
+  private spawnUserTreesAndFlora(terrain: Terrain): void {
+    const arbol03Tex = spriteLoader.getTexture('arbol_03');
+    const userTree03Props: BillboardProp[] = [];
+
+    // Distinct scenic placements around the clearing glade and surrounding hills (8 to 32m out)
+    const treePlacements: Array<{
+      type: 'arbol_03' | 'pack_large' | 'pack_med';
+      packKey?: string;
+      x: number;
+      z: number;
+      scale: number;
+    }> = [
+      // Mystic Blue/Purple Trees (Arbol03)
+      { type: 'arbol_03', x: -10, z: -8, scale: 1.0 },
+      { type: 'arbol_03', x: -15, z: -14, scale: 1.15 },
+      { type: 'arbol_03', x: 12, z: 10, scale: 1.05 },
+      { type: 'arbol_03', x: 16, z: -8, scale: 1.1 },
+      { type: 'arbol_03', x: -6, z: 18, scale: 0.95 },
+      { type: 'arbol_03', x: -20, z: 2, scale: 1.2 },
+
+      // Grand Forest Oaks (Size_04.png authentic tree assets)
+      { type: 'pack_large', packKey: 'tree_large_01', x: -12, z: 8, scale: 1.05 },
+      { type: 'pack_large', packKey: 'tree_large_02', x: -18, z: 14, scale: 1.15 },
+      { type: 'pack_large', packKey: 'tree_large_01', x: 10, z: -16, scale: 1.0 },
+      { type: 'pack_large', packKey: 'tree_large_02', x: 15, z: 16, scale: 1.1 },
+
+      // Forest Trees (Size_03.png authentic tree assets)
+      { type: 'pack_med', packKey: 'tree_01', x: -4, z: -18, scale: 1.0 },
+      { type: 'pack_med', packKey: 'tree_02', x: 6, z: 20, scale: 1.1 },
+      { type: 'pack_med', packKey: 'tree_05', x: -22, z: -10, scale: 1.15 },
+      { type: 'pack_med', packKey: 'tree_06', x: 20, z: 4, scale: 1.05 },
+    ];
+
+    for (const tree of treePlacements) {
+      const y = terrain.getHeightAt(tree.x, tree.z);
+      let tex: THREE.Texture;
+      let w: number;
+      let h: number;
+
+      if (tree.type === 'arbol_03') {
+        tex = arbol03Tex;
+        w = 6.4 * tree.scale;
+        h = 6.2 * tree.scale;
+      } else if (tree.type === 'pack_large') {
+        tex = packTextureLoader.getSubTexture((tree.packKey || 'tree_large_01') as any);
+        w = 4.8 * tree.scale;
+        h = 7.4 * tree.scale;
+      } else {
+        tex = packTextureLoader.getSubTexture((tree.packKey || 'tree_01') as any);
+        w = 3.2 * tree.scale;
+        h = 6.2 * tree.scale;
+      }
+
+      const treeProp = new BillboardProp({
+        texture: tex,
+        width: w,
+        height: h,
+        type: 'cylindrical',
+        castShadow: true,
+        groundSink: 0.35 * tree.scale, // Firmly embed trunk base into terrain surface
+      });
+      treeProp.mesh.position.set(tree.x, y, tree.z);
+      this.group.add(treeProp.mesh);
+      this.billboardProps.push(treeProp);
+
+      if (tree.type === 'arbol_03') {
+        userTree03Props.push(treeProp);
+      }
+      this.obstacles.push({ x: tree.x, z: tree.z, radius: 1.1 * tree.scale });
+    }
+
+    // Reactive update for Arbol03
+    spriteLoader.onAssetLoaded('arbol_03', () => {
+      const updatedTex = spriteLoader.getTexture('arbol_03');
+      for (const prop of userTree03Props) {
+        prop.updateTexture(updatedTex);
+      }
+    });
+
+    // Spawns single-frame mushrooms clustered near tree trunks
+    const mushroomTex = spriteLoader.getTexture('mushroom_forest');
+    const mushroomProps: BillboardProp[] = [];
+    const shroomOffsets = [
+      { ox: 1.3, oz: 0.9, scale: 0.8 },
+      { ox: -1.4, oz: 0.7, scale: 0.65 },
+      { ox: 0.8, oz: -1.2, scale: 0.75 },
+    ];
+    for (let i = 0; i < Math.min(8, treePlacements.length); i++) {
+      const baseTree = treePlacements[i];
+      for (const off of shroomOffsets) {
+        const mx = baseTree.x + off.ox;
+        const mz = baseTree.z + off.oz;
+        const my = terrain.getHeightAt(mx, mz);
+        const shroom = new BillboardProp({
+          texture: mushroomTex,
+          width: 0.8 * off.scale,
+          height: 0.8 * off.scale,
+          type: 'cylindrical',
+          castShadow: true,
+          groundSink: 0.05,
+        });
+        shroom.mesh.position.set(mx, my, mz);
+        this.group.add(shroom.mesh);
+        this.billboardProps.push(shroom);
+        mushroomProps.push(shroom);
+      }
+    }
+
+    spriteLoader.onAssetLoaded('mushroom_forest', () => {
+      const updatedShroomTex = spriteLoader.getTexture('mushroom_forest');
+      for (const shroom of mushroomProps) {
+        shroom.updateTexture(updatedShroomTex);
+      }
+    });
   }
 
   /**
@@ -102,6 +235,7 @@ export class Environment {
         height,
         type: 'cylindrical',
         castShadow: true,
+        groundSink: Math.min(0.35, height * 0.05),
       });
 
       tree.mesh.position.set(x, y, z);
@@ -994,25 +1128,33 @@ export class Environment {
 
     // ---------- 4. Forest zone with tall trees + diverse flora ----------
     const forestTreesTex = packTextureLoader.getSubTexture('tree_01', { repeatX: 1, repeatY: 1 });
-    const forestBatch1 = new InstancedBillboard({ texture: forestTreesTex, width: 3.0, height: 6.0, castShadow: true }, 8);
+    const forestBatch1 = new InstancedBillboard(
+      { texture: forestTreesTex, width: 3.0, height: 6.0, castShadow: true, groundSink: 0.3 },
+      8
+    );
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
-      const r = 2 + ((i * 3) % 5);
+      const r = 2.6 + ((i * 3) % 5);
       const fx = 2 + Math.cos(a) * r;
       const fz = -26 + Math.sin(a) * r;
-      forestBatch1.add(new THREE.Vector3(fx, terrain.getHeightAt(fx, fz), fz), 1.4);
+      forestBatch1.add(new THREE.Vector3(fx, terrain.getHeightAt(fx, fz), fz), 1.05);
+      this.obstacles.push({ x: fx, z: fz, radius: 0.75 });
     }
     this.group.add(forestBatch1.mesh);
     this.instancedBillboards.push(forestBatch1);
 
     const forestTrees2Tex = packTextureLoader.getSubTexture('tree_large_01', { repeatX: 1, repeatY: 1 });
-    const forestBatch2 = new InstancedBillboard({ texture: forestTrees2Tex, width: 4.5, height: 7.2, castShadow: true }, 6);
+    const forestBatch2 = new InstancedBillboard(
+      { texture: forestTrees2Tex, width: 4.5, height: 7.2, castShadow: true, groundSink: 0.35 },
+      6
+    );
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + 0.4;
-      const r = 2 + ((i * 5) % 4);
+      const r = 3.2 + ((i * 5) % 4);
       const fx = 2 + Math.cos(a) * r;
       const fz = -26 + Math.sin(a) * r;
-      forestBatch2.add(new THREE.Vector3(fx, terrain.getHeightAt(fx, fz), fz), 2.2);
+      forestBatch2.add(new THREE.Vector3(fx, terrain.getHeightAt(fx, fz), fz), 1.1);
+      this.obstacles.push({ x: fx, z: fz, radius: 1.05 });
     }
     this.group.add(forestBatch2.mesh);
     this.instancedBillboards.push(forestBatch2);
@@ -1054,6 +1196,7 @@ export class Environment {
       rock.mesh.position.set(rx, terrain.getHeightAt(rx, rz), rz);
       this.group.add(rock.mesh);
       this.billboardProps.push(rock);
+      this.obstacles.push({ x: rx, z: rz, radius: 0.45 });
     }
 
     // Mushrooms (hongos)

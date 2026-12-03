@@ -17,7 +17,7 @@ export class Dungeon {
   public obstacles: { x: number; z: number; radius: number }[] = [];
   public rooms: DungeonRoom[] = [];
   public entrancePosition: THREE.Vector3 = new THREE.Vector3(0, 0, 3);
-  public exitPosition: THREE.Vector3 = new THREE.Vector3(0, 0, -42);
+  public exitPosition: THREE.Vector3 = new THREE.Vector3(0, 0, -46);
   public isInside: boolean = false;
   public boss: DungeonBoss;
 
@@ -118,19 +118,45 @@ export class Dungeon {
       ceilMesh.position.set(room.x, 5, room.z);
       this.group.add(ceilMesh);
 
-      // Walls
+      // Walls (leave central doorway open on connected North/South boundaries)
       const wallHeight = 5;
       const halfW = room.width / 2;
       const halfD = room.depth / 2;
+      const openNorth = room.id !== 'room_sanctuary';
+      const openSouth = room.id !== 'room_entrance';
 
       // North Wall
-      this.addWallSegment(room.x, room.z - halfD, room.width, wallHeight, true);
+      this.addWallSegment(room.x, room.z - halfD, room.width, wallHeight, true, openNorth ? 1.8 : 0);
       // South Wall
-      this.addWallSegment(room.x, room.z + halfD, room.width, wallHeight, true);
+      this.addWallSegment(room.x, room.z + halfD, room.width, wallHeight, true, openSouth ? 1.8 : 0);
       // East Wall
-      this.addWallSegment(room.x + halfW, room.z, room.depth, wallHeight, false);
+      this.addWallSegment(room.x + halfW, room.z, room.depth, wallHeight, false, 0);
       // West Wall
-      this.addWallSegment(room.x - halfW, room.z, room.depth, wallHeight, false);
+      this.addWallSegment(room.x - halfW, room.z, room.depth, wallHeight, false, 0);
+    });
+
+    // Connecting threshold floors & side walls between rooms (so player walks seamlessly at y=0)
+    const thresholds = [
+      { z: -6, depth: 2 },
+      { z: -18, depth: 2 },
+      { z: -34.5, depth: 3 },
+    ];
+    thresholds.forEach((t) => {
+      const tFloorGeo = new THREE.PlaneGeometry(4, t.depth);
+      tFloorGeo.rotateX(-Math.PI / 2);
+      const tFloor = new THREE.Mesh(tFloorGeo, this.floorMaterial);
+      tFloor.position.set(0, 0, t.z);
+      tFloor.receiveShadow = true;
+      this.group.add(tFloor);
+
+      const tCeilGeo = new THREE.PlaneGeometry(4, t.depth);
+      tCeilGeo.rotateX(Math.PI / 2);
+      const tCeil = new THREE.Mesh(tCeilGeo, this.wallMaterial);
+      tCeil.position.set(0, 5, t.z);
+      this.group.add(tCeil);
+
+      this.addWallSegment(2.0, t.z, t.depth, 5, false, 0);
+      this.addWallSegment(-2.0, t.z, t.depth, 5, false, 0);
     });
 
     // Add Pillars in chambers
@@ -184,6 +210,7 @@ export class Dungeon {
       urn.castShadow = true;
       urn.receiveShadow = true;
       this.group.add(urn);
+      this.obstacles.push({ x: pos.x, z: pos.z, radius: 0.45 });
     });
 
     // Portal Entrance marker (in entrance room)
@@ -200,12 +227,41 @@ export class Dungeon {
     this.group.add(exitPortal);
   }
 
-  private addWallSegment(x: number, z: number, length: number, height: number, isHorizontal: boolean) {
-    const step = 1.0;
+  private addWallSegment(
+    x: number,
+    z: number,
+    length: number,
+    height: number,
+    isHorizontal: boolean,
+    doorwayHalfWidth = 0
+  ) {
+    const step = 0.75;
     for (let i = -length / 2; i <= length / 2; i += step) {
+      if (doorwayHalfWidth > 0 && Math.abs(i) < doorwayHalfWidth) continue;
       const ox = isHorizontal ? x + i : x;
       const oz = isHorizontal ? z : z + i;
-      this.obstacles.push({ x: ox, z: oz, radius: 0.8 });
+      this.obstacles.push({ x: ox, z: oz, radius: 0.65 });
+    }
+
+    const thickness = 0.4;
+    if (doorwayHalfWidth > 0 && length > doorwayHalfWidth * 2) {
+      const sideLen = length / 2 - doorwayHalfWidth;
+      const offset = doorwayHalfWidth + sideLen / 2;
+      [-offset, offset].forEach((sidePos) => {
+        const w = isHorizontal ? sideLen : thickness;
+        const d = isHorizontal ? thickness : sideLen;
+        const wallMesh = new THREE.Mesh(new THREE.BoxGeometry(w, height, d), this.wallMaterial);
+        wallMesh.position.set(isHorizontal ? x + sidePos : x, height / 2, isHorizontal ? z : z + sidePos);
+        wallMesh.receiveShadow = true;
+        this.group.add(wallMesh);
+      });
+    } else {
+      const w = isHorizontal ? length : thickness;
+      const d = isHorizontal ? thickness : length;
+      const wallMesh = new THREE.Mesh(new THREE.BoxGeometry(w, height, d), this.wallMaterial);
+      wallMesh.position.set(x, height / 2, z);
+      wallMesh.receiveShadow = true;
+      this.group.add(wallMesh);
     }
   }
 

@@ -1,6 +1,6 @@
 # Map Engine — Progress & Harness State
 
-Last updated: M1-M6 implemented + Engine integration.
+Last updated: M1-M7b implemented, benchmarked, and verified.
 
 ## Status checklist
 
@@ -13,27 +13,30 @@ Last updated: M1-M6 implemented + Engine integration.
 - [x] M6 floating origin
 - [x] M7 integration into Engine (demo runs, build ok)
 - [x] M7c visual polish: Minecraft grass texture on chunks, procedural-only world (no fixed houses), sprite inset disabled for testing
-- [ ] M7b benchmark + final docs polish
+- [x] M7b benchmark + final docs polish
 
 ## Current milestone
 
-M7b — benchmark and final documentation.
+All M1–M7b milestones complete.
 
 ## Conventions
 
 - New code lives under `src/map/`.
 - No `Math.random()` in generation.
 - Pure functions importable by tests.
-- Run `npm run lint` and `npm run test:map`.
+- Run `npm run lint`, `npm run test`, `npm run test:map`, and `npm run bench:map`.
 
 ## Test commands
 
 - `npm run lint`
-- `npm run test` (legacy)
-- `npm run test:map` (new)
+- `npm run test` (60/60 QA suite)
+- `npm run test:map` (map engine determinism & chunk/biome tests)
+- `npm run bench:map` (M7b CPU, geometry & draw-call budget benchmark)
 
 ## Notes
 
 - Worker integrated via `src/map/workers/chunk.worker.ts`.
 - Floating origin integrated via `MapEngine.floatingOrigin`.
-- Legacy `RegionManager`/`Terrain` retained for tests but not used in runtime.
+- `loadRadius = 3` / `unloadRadius = 5` keeps loaded window (49 chunks) within the `< 200` draw call budget (~172 worst-case, ~55 inside frustum).
+- `?bench` instrumentation enabled in `Engine.ts` (`[bench] fps=.. drawCalls=.. triangles=.. chunks=..`).
+- Legacy `src/game/engine.ts` and unused `src/components/*` modals removed; `RegionManager`/`Terrain` retained for runtime overworld hub & QA suite compatibility.

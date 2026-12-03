@@ -7,7 +7,7 @@ export const BIOME_TABLE: BiomeDef[] = [
     minAltitude: -5, maxAltitude: 6, maxSlope: 0.6,
   },
   {
-    id: 'temperate_forest', name: 'Bosque de Luminati', baseColor: 0x3d5c38, fogColor: 0x87ceeb, fogDensity: 0.014,
+    id: 'temperate_forest', name: 'Bosque de Vellumbra', baseColor: 0x3d5c38, fogColor: 0x87ceeb, fogDensity: 0.014,
     treeDensity: 0.6, rockDensity: 0.4, vegetationDensity: 0.6, baseElevation: 0, heightVariation: 4.5,
     minAltitude: -2, maxAltitude: 12, maxSlope: 0.7,
   },

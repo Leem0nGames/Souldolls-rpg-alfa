@@ -19,8 +19,8 @@ export const BIOME_DEFINITIONS: Record<BiomeType, BiomeDefinition> = {
   },
   temperate_forest: {
     id: 'temperate_forest',
-    name: 'Bosque de Luminati',
-    description: 'Bosque templado con robles antiguos, claros y ruinas ancestrales.',
+    name: 'Bosque de Vellumbra',
+    description: 'Bosque templado con robles antiguos, claros de vela y ruinas ancestrales.',
     baseElevation: 0,
     heightVariation: 4.5,
     groundColor: 0x3d5c38,
@@ -181,7 +181,7 @@ export class RegionManager {
           ? [
               {
                 id: 'poi_starter_outpost',
-                name: 'Puesto de Guardia de Luminati',
+                name: 'Puesto de Guardia de Vellumbra',
                 type: 'camp',
                 worldPos: { x: -15, z: -13 },
                 description: 'Refugio con muros de piedra y techos de terracota.',
